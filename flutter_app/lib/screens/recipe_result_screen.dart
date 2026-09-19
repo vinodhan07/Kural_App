@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../services/recipe_api.dart';
 
 class RecipeResultScreen extends StatefulWidget {
   final Function(int) onNavigateTab;
-  const RecipeResultScreen({Key? key, required this.onNavigateTab}) : super(key: key);
+  final Map<String, dynamic>? recipe;
+
+  const RecipeResultScreen({
+    Key? key,
+    required this.onNavigateTab,
+    this.recipe,
+  }) : super(key: key);
 
   @override
   State<RecipeResultScreen> createState() => _RecipeResultScreenState();
@@ -12,44 +19,97 @@ class RecipeResultScreen extends StatefulWidget {
 class _RecipeResultScreenState extends State<RecipeResultScreen> {
   bool isSaved = false;
 
-  final List<Map<String, dynamic>> ingredients = [
-    {'name': '500g Chicken Breast (sliced)', 'emoji': '🍗', 'available': true},
-    {'name': '1 cup Cherry Tomatoes (halved)', 'emoji': '🍅', 'available': true},
-    {'name': '4 cloves Garlic (minced)', 'emoji': '🧄', 'available': true},
-    {'name': '1/2 cup Mozzarella & Parmesan Cheese', 'emoji': '🧀', 'available': true},
-    {'name': 'Fresh Basil leaves & Heavy Cream', 'emoji': '🌿', 'available': true},
-    {'name': '2 tbsp Olive Oil', 'emoji': '🫒', 'available': false},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    if (widget.recipe != null) {
+      isSaved = widget.recipe!['isSaved'] ?? false;
+    }
+  }
 
-  final List<Map<String, String>> steps = [
-    {
-      'num': '1',
-      'title': 'Sear the Chicken',
-      'desc': 'Season chicken slices with salt & pepper. Heat olive oil in a skillet over medium-high heat and sear for 6 mins until golden brown.',
-      'time': '6 mins'
-    },
-    {
-      'num': '2',
-      'title': 'Saute Garlic & Tomatoes',
-      'desc': 'Add minced garlic and cherry tomatoes to the pan. Cook for 3 mins until tomatoes burst and release flavorful juices.',
-      'time': '3 mins'
-    },
-    {
-      'num': '3',
-      'title': 'Simmer Creamy Sauce',
-      'desc': 'Pour in heavy cream, add fresh basil, and stir in parmesan cheese. Simmer for 4 mins until cream sauce thickens beautifully.',
-      'time': '4 mins'
-    },
-    {
-      'num': '4',
-      'title': 'Combine & Serve',
-      'desc': 'Return chicken cutlets to skillet, coat generously with Tuscan garlic sauce, top with melted mozzarella, and serve hot!',
-      'time': '2 mins'
-    },
-  ];
+  @override
+  void didUpdateWidget(RecipeResultScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.recipe != null && widget.recipe != oldWidget.recipe) {
+      setState(() {
+        isSaved = widget.recipe!['isSaved'] ?? false;
+      });
+    }
+  }
+
+  Future<void> _toggleSave() async {
+    if (widget.recipe == null) return;
+    final id = widget.recipe!['id'];
+    if (id != null) {
+      final updatedSaved = await RecipeApiService.toggleSaveRecipe(id.toString());
+      setState(() {
+        isSaved = updatedSaved;
+      });
+    } else {
+      setState(() {
+        isSaved = !isSaved;
+      });
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(isSaved ? 'Recipe saved to Cookbook!' : 'Removed from Cookbook'),
+        backgroundColor: AppColors.surface,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final r = widget.recipe;
+
+    if (r == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.restaurant_menu, size: 64, color: AppColors.textMuted),
+              const SizedBox(height: 16),
+              const Text(
+                'No Recipe Generated Yet',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Go to Ingredients tab, add what you have, and tap Generate Recipe!',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: () => widget.onNavigateTab(1),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+                icon: const Icon(Icons.add, color: Colors.white),
+                label: const Text('Add Ingredients', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final String title = r['title'] ?? 'AI Chef Special Recipe';
+    final String image = r['image'] ?? 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80';
+    final String totalTime = r['totalTime'] ?? r['cookTime'] ?? '20 mins';
+    final String calories = r['calories']?.toString() ?? '420 kcal';
+    final String difficulty = r['difficulty']?.toString() ?? 'Medium';
+    final String servings = r['servings']?.toString() ?? '2 servings';
+
+    final List ingredientsList = r['ingredients'] is List ? r['ingredients'] : [];
+    final List stepsList = r['steps'] is List ? r['steps'] : [];
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       child: Column(
@@ -66,7 +126,7 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
               Column(
                 children: const [
                   Text('Generated Recipe', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                  Text('Smart Match 100%', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600)),
+                  Text('✨ Qwen 27B AI Match 100%', style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600)),
                 ],
               ),
               IconButton(
@@ -74,16 +134,7 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
                   isSaved ? Icons.bookmark : Icons.bookmark_border,
                   color: isSaved ? AppColors.primary : AppColors.textPrimary,
                 ),
-                onPressed: () {
-                  setState(() => isSaved = !isSaved);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(isSaved ? 'Recipe saved to Cookbook!' : 'Removed from Cookbook'),
-                      backgroundColor: AppColors.surface,
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
+                onPressed: _toggleSave,
               ),
             ],
           ),
@@ -96,8 +147,8 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              image: const DecorationImage(
-                image: NetworkImage('https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80'),
+              image: DecorationImage(
+                image: NetworkImage(image),
                 fit: BoxFit.cover,
               ),
             ),
@@ -115,19 +166,20 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Creamy Garlic Butter Tuscan Chicken',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _badgeChip('⏱️ 20 mins'),
-                      _badgeChip('🔥 420 kcal'),
-                      _badgeChip('👨‍🍳 Medium'),
-                      _badgeChip('★ 4.9 (1.8k)'),
+                      _badgeChip('⏱️ $totalTime'),
+                      _badgeChip('🔥 $calories'),
+                      _badgeChip('🍽️ $servings'),
+                      _badgeChip('👨‍🍳 $difficulty'),
+                      _badgeChip('★ 4.9 (AI)'),
                     ],
                   ),
                 ],
@@ -142,16 +194,19 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
-              onPressed: () {
-                setState(() => isSaved = true);
-                widget.onNavigateTab(3); // Navigate to Saved Recipes tab
+              onPressed: () async {
+                await _toggleSave();
+                widget.onNavigateTab(3);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              icon: const Icon(Icons.bookmark_add, color: Colors.white),
-              label: const Text('Bookmark & Save Recipe', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white)),
+              icon: Icon(isSaved ? Icons.bookmark_added : Icons.bookmark_add, color: Colors.white),
+              label: Text(
+                isSaved ? 'Saved in Cookbook — View All' : 'Bookmark & Save Recipe',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+              ),
             ),
           ),
 
@@ -160,18 +215,25 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
           // Ingredients Checklist Section
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('Ingredients Needed (6 items)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              Text('5 In Fridge', style: TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.bold)),
+            children: [
+              Text(
+                'Ingredients (${ingredientsList.length} items)',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              ),
+              const Text('Quantities Included', style: TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 12),
           ListView.builder(
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
-            itemCount: ingredients.length,
+            itemCount: ingredientsList.length,
             itemBuilder: (context, index) {
-              final item = ingredients[index];
+              final ing = ingredientsList[index];
+              final ingName = ing is Map ? (ing['name'] ?? '') : ing.toString();
+              final ingAmount = ing is Map && ing['amount'] != null ? ' (${ing['amount']})' : '';
+              final emoji = ing is Map && ing['emoji'] != null ? ing['emoji'] : '🥗';
+
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -182,21 +244,21 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
                 ),
                 child: Row(
                   children: [
-                    Text(item['emoji'], style: const TextStyle(fontSize: 16)),
+                    Text(emoji, style: const TextStyle(fontSize: 16)),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        item['name'],
-                        style: TextStyle(
-                          color: item['available'] ? AppColors.textPrimary : AppColors.textMuted,
-                          fontWeight: item['available'] ? FontWeight.w600 : FontWeight.w400,
+                        '$ingName$ingAmount',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
                       ),
                     ),
-                    Icon(
-                      item['available'] ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: item['available'] ? AppColors.secondary : AppColors.textMuted,
+                    const Icon(
+                      Icons.check_circle,
+                      color: AppColors.secondary,
                       size: 20,
                     ),
                   ],
@@ -208,14 +270,22 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
           const SizedBox(height: 28),
 
           // Step-by-Step Cooking Guide
-          const Text('Step-by-Step Instructions (4 Steps)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Text(
+            'Step-by-Step Instructions (${stepsList.length} Steps)',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          ),
           const SizedBox(height: 12),
           ListView.builder(
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
-            itemCount: steps.length,
+            itemCount: stepsList.length,
             itemBuilder: (context, index) {
-              final step = steps[index];
+              final step = stepsList[index];
+              final numStr = step is Map && step['stepNumber'] != null ? step['stepNumber'].toString() : (index + 1).toString();
+              final stepTitle = step is Map ? (step['title'] ?? 'Step ${index + 1}') : 'Step ${index + 1}';
+              final stepDesc = step is Map ? (step['description'] ?? step.toString()) : step.toString();
+              final stepTime = step is Map && step['time'] != null ? step['time'].toString() : '5 mins';
+
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
@@ -235,7 +305,7 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: Text(step['num']!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                        child: Text(numStr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -246,12 +316,12 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(step['title']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary)),
-                              Text(step['time']!, style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.w600)),
+                              Text(stepTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary)),
+                              Text(stepTime, style: const TextStyle(fontSize: 11, color: AppColors.primaryLight, fontWeight: FontWeight.w600)),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text(step['desc']!, style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.4)),
+                          Text(stepDesc, style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.4)),
                         ],
                       ),
                     ),
@@ -268,13 +338,20 @@ class _RecipeResultScreenState extends State<RecipeResultScreen> {
             width: double.infinity,
             height: 52,
             child: ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('▶ Cooking Mode Started! Enjoy cooking!'),
+                    backgroundColor: AppColors.surface,
+                  ),
+                );
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
               ),
               icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
-              label: const Text('▶ Start Cooking Mode (Step 1 of 4)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white)),
+              label: Text('▶ Start Cooking Mode (Step 1 of ${stepsList.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white)),
             ),
           ),
         ],

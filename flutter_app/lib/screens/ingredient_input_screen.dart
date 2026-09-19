@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../services/recipe_api.dart';
 
 class IngredientInputScreen extends StatefulWidget {
-  final Function(int) onNavigateTab;
+  final Function(int, [Map<String, dynamic>?]) onNavigateTab;
   const IngredientInputScreen({Key? key, required this.onNavigateTab}) : super(key: key);
 
   @override
@@ -11,6 +12,8 @@ class IngredientInputScreen extends StatefulWidget {
 
 class _IngredientInputScreenState extends State<IngredientInputScreen> {
   final TextEditingController _inputController = TextEditingController();
+  bool _isLoading = false;
+
   final List<Map<String, String>> selectedIngredients = [
     {'name': 'Chicken Breast', 'emoji': '🍗'},
     {'name': 'Cherry Tomatoes', 'emoji': '🍅'},
@@ -44,6 +47,31 @@ class _IngredientInputScreenState extends State<IngredientInputScreen> {
     setState(() {
       selectedIngredients.removeAt(index);
     });
+  }
+
+  Future<void> _handleGenerateRecipe() async {
+    if (selectedIngredients.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please add at least 1 ingredient!'),
+          backgroundColor: AppColors.surface,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final ingredientNames = selectedIngredients.map((i) => i['name']!).toList();
+    final recipe = await RecipeApiService.generateRecipe(ingredientNames);
+
+    setState(() => _isLoading = false);
+
+    if (recipe != null) {
+      widget.onNavigateTab(2, recipe);
+    } else {
+      widget.onNavigateTab(2);
+    }
   }
 
   @override
@@ -223,24 +251,40 @@ class _IngredientInputScreenState extends State<IngredientInputScreen> {
             width: double.infinity,
             height: 56,
             child: ElevatedButton(
-              onPressed: () => widget.onNavigateTab(2), // Navigate to Recipe Result
+              onPressed: _isLoading ? null : _handleGenerateRecipe,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 elevation: 4,
                 shadowColor: AppColors.primary.withValues(alpha: 0.4),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.auto_awesome, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Text(
-                    '✨ Generate Smart Recipe (${selectedIngredients.length} ingredients)',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ],
-              ),
+              child: _isLoading
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                        ),
+                        SizedBox(width: 12),
+                        Text(
+                          'Generating with Qwen 27B AI...',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.auto_awesome, color: Colors.white),
+                        const SizedBox(width: 10),
+                        Text(
+                          '✨ Generate Smart Recipe (${selectedIngredients.length} ingredients)',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],

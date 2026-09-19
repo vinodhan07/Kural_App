@@ -32,10 +32,14 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
+  Map<String, dynamic>? _generatedRecipe;
 
-  void _onTabTapped(int index) {
+  void _onTabTapped(int index, [Map<String, dynamic>? recipe]) {
     setState(() {
       _currentIndex = index;
+      if (recipe != null) {
+        _generatedRecipe = recipe;
+      }
     });
   }
 
@@ -44,7 +48,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final List<Widget> screens = [
       HomeScreen(onNavigateTab: _onTabTapped),
       IngredientInputScreen(onNavigateTab: _onTabTapped),
-      RecipeResultScreen(onNavigateTab: _onTabTapped),
+      RecipeResultScreen(onNavigateTab: _onTabTapped, recipe: _generatedRecipe),
       SavedRecipesScreen(onNavigateTab: _onTabTapped),
     ];
 
