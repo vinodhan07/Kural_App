@@ -1,0 +1,78 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Recipe Smart
+    - generic [ref=e14]:
+      - button [ref=e15] [cursor=pointer]
+      - img "Profile Avatar" [ref=e20]
+  - main [ref=e21]:
+    - generic [ref=e160]:
+      - generic [ref=e161]:
+        - generic [ref=e162]:
+          - button [ref=e163] [cursor=pointer]
+          - generic [ref=e166]:
+            - heading "What's in your Fridge?" [level=1] [ref=e167]
+            - paragraph [ref=e168]: Add ingredients to generate custom recipes
+        - button [ref=e169] [cursor=pointer]
+      - generic [ref=e173]:
+        - textbox "Type or select an ingredient..." [ref=e176]
+        - button "+ Add" [ref=e177] [cursor=pointer]
+      - generic [ref=e178]:
+        - generic [ref=e179]:
+          - heading "Your Selected Ingredients (5)" [level=2] [ref=e180]
+          - button "Clear All" [ref=e181] [cursor=pointer]
+        - generic [ref=e182]:
+          - generic [ref=e183]:
+            - generic [ref=e184]: 🍗
+            - generic [ref=e185]: Chicken Breast
+            - button [ref=e186] [cursor=pointer]
+          - generic [ref=e190]:
+            - generic [ref=e191]: 🍅
+            - generic [ref=e192]: Cherry Tomatoes
+            - button [ref=e193] [cursor=pointer]
+          - generic [ref=e197]:
+            - generic [ref=e198]: 🧄
+            - generic [ref=e199]: Garlic
+            - button [ref=e200] [cursor=pointer]
+          - generic [ref=e204]:
+            - generic [ref=e205]: 🧀
+            - generic [ref=e206]: Mozzarella Cheese
+            - button [ref=e207] [cursor=pointer]
+          - generic [ref=e211]:
+            - generic [ref=e212]: 🌿
+            - generic [ref=e213]: Fresh Basil
+            - button [ref=e214] [cursor=pointer]
+      - generic [ref=e218]:
+        - generic [ref=e219]:
+          - heading "Quick Pantry Staples" [level=2] [ref=e220]
+          - paragraph [ref=e221]: Tap to quickly add items from your pantry
+        - generic [ref=e222]:
+          - button "🥔 Potatoes" [ref=e223] [cursor=pointer]:
+            - generic [ref=e224]: 🥔
+            - generic [ref=e225]: Potatoes
+          - button "🧅 Onions" [ref=e227] [cursor=pointer]:
+            - generic [ref=e228]: 🧅
+            - generic [ref=e229]: Onions
+          - button "🥚 Eggs" [ref=e231] [cursor=pointer]:
+            - generic [ref=e232]: 🥚
+            - generic [ref=e233]: Eggs
+          - button "🥑 Avocado" [ref=e235] [cursor=pointer]:
+            - generic [ref=e236]: 🥑
+            - generic [ref=e237]: Avocado
+          - button "🧈 Butter" [ref=e239] [cursor=pointer]:
+            - generic [ref=e240]: 🧈
+            - generic [ref=e241]: Butter
+          - button "🍚 Rice" [ref=e243] [cursor=pointer]:
+            - generic [ref=e244]: 🍚
+            - generic [ref=e245]: Rice
+          - button "🌶️ Chili" [ref=e247] [cursor=pointer]:
+            - generic [ref=e248]: 🌶️
+            - generic [ref=e249]: Chili
+          - button "🫒 Olive Oil" [ref=e251] [cursor=pointer]:
+            - generic [ref=e252]: 🫒
+            - generic [ref=e253]: Olive Oil
+      - button "✨ Generate Smart Recipe (5 ingredients)" [ref=e256] [cursor=pointer]
+  - generic [ref=e140]:
+    - button "Home" [ref=e141] [cursor=pointer]
+    - button "Ingredients" [active] [ref=e147] [cursor=pointer]
+    - button "Recipe" [ref=e151] [cursor=pointer]
+    - button "Saved" [ref=e156] [cursor=pointer]

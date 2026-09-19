@@ -1,0 +1,102 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: Recipe Smart
+    - generic [ref=e14]:
+      - button [ref=e15] [cursor=pointer]
+      - img "Profile Avatar" [ref=e20]
+  - main [ref=e21]:
+    - generic [ref=e22]:
+      - generic [ref=e23]:
+        - textbox "Search recipes, ingredients, chefs..." [ref=e28]
+        - button [ref=e29] [cursor=pointer]
+      - generic [ref=e31]:
+        - button "🔥 All Recipes" [ref=e32] [cursor=pointer]:
+          - generic [ref=e33]: 🔥
+          - generic [ref=e34]: All Recipes
+        - button "🍕 Italian" [ref=e35] [cursor=pointer]:
+          - generic [ref=e36]: 🍕
+          - generic [ref=e37]: Italian
+        - button "🥗 Healthy" [ref=e38] [cursor=pointer]:
+          - generic [ref=e39]: 🥗
+          - generic [ref=e40]: Healthy
+        - button "🍜 Asian" [ref=e41] [cursor=pointer]:
+          - generic [ref=e42]: 🍜
+          - generic [ref=e43]: Asian
+        - button "⏱️ Quick 15-Min" [ref=e44] [cursor=pointer]:
+          - generic [ref=e45]: ⏱️
+          - generic [ref=e46]: Quick 15-Min
+        - button "🍰 Desserts" [ref=e47] [cursor=pointer]:
+          - generic [ref=e48]: 🍰
+          - generic [ref=e49]: Desserts
+        - button "🥩 BBQ" [ref=e50] [cursor=pointer]:
+          - generic [ref=e51]: 🥩
+          - generic [ref=e52]: BBQ
+        - button "🥑 Vegan" [ref=e53] [cursor=pointer]:
+          - generic [ref=e54]: 🥑
+          - generic [ref=e55]: Vegan
+      - generic [ref=e56]:
+        - generic [ref=e57]:
+          - heading "Featured Today" [level=2] [ref=e58]
+          - button "See All" [ref=e59] [cursor=pointer]
+        - generic [ref=e60] [cursor=pointer]:
+          - img "Pan-Seared Caprese Chicken" [ref=e61]
+          - generic [ref=e62]:
+            - generic [ref=e63]: Chef Special
+            - generic [ref=e67]:
+              - heading "Pan-Seared Caprese Chicken" [level=3] [ref=e68]
+              - generic [ref=e69]:
+                - generic [ref=e70]: 10 mins
+                - generic [ref=e75]: 4.9 ★ (New AI)
+                - generic [ref=e79]: 420 kcal
+      - generic [ref=e80]:
+        - generic [ref=e81]:
+          - heading "Popular This Week" [level=2] [ref=e82]
+          - button "From Fridge →" [ref=e83] [cursor=pointer]
+        - generic [ref=e84]:
+          - generic [ref=e85] [cursor=pointer]:
+            - img "Creamy Garlic Butter Tuscan Chicken" [ref=e86]
+            - generic [ref=e87]:
+              - heading "Creamy Garlic Butter Tuscan Chicken" [level=4] [ref=e88]
+              - generic [ref=e89]:
+                - generic [ref=e90]: 4.9 ★
+                - generic [ref=e93]: 10 mins
+          - generic [ref=e94] [cursor=pointer]:
+            - img "Spicy Honey Glazed Salmon" [ref=e95]
+            - generic [ref=e96]:
+              - heading "Spicy Honey Glazed Salmon" [level=4] [ref=e97]
+              - generic [ref=e98]:
+                - generic [ref=e99]: 4.8 ★
+                - generic [ref=e102]: 5 mins
+          - generic [ref=e103] [cursor=pointer]:
+            - img "Avocado Pesto Pasta" [ref=e104]
+            - generic [ref=e105]:
+              - heading "Avocado Pesto Pasta" [level=4] [ref=e106]
+              - generic [ref=e107]:
+                - generic [ref=e108]: 4.7 ★
+                - generic [ref=e111]: 5 mins
+          - generic [ref=e112] [cursor=pointer]:
+            - img "Slow Cooker Smoky Beef Tacos" [ref=e113]
+            - generic [ref=e114]:
+              - heading "Slow Cooker Smoky Beef Tacos" [level=4] [ref=e115]
+              - generic [ref=e116]:
+                - generic [ref=e117]: 4.9 ★
+                - generic [ref=e120]: 10 mins
+          - generic [ref=e121] [cursor=pointer]:
+            - img "Mediterranean Quinoa Bowl" [ref=e122]
+            - generic [ref=e123]:
+              - heading "Mediterranean Quinoa Bowl" [level=4] [ref=e124]
+              - generic [ref=e125]:
+                - generic [ref=e126]: 4.6 ★
+                - generic [ref=e129]: 10 mins
+          - generic [ref=e130] [cursor=pointer]:
+            - img "Classic Japanese Tonkotsu Ramen" [ref=e131]
+            - generic [ref=e132]:
+              - heading "Classic Japanese Tonkotsu Ramen" [level=4] [ref=e133]
+              - generic [ref=e134]:
+                - generic [ref=e135]: 4.9 ★
+                - generic [ref=e138]: 15 mins
+  - generic [ref=e140]:
+    - button "Home" [ref=e141] [cursor=pointer]
+    - button "Ingredients" [ref=e147] [cursor=pointer]
+    - button "Recipe" [ref=e151] [cursor=pointer]
+    - button "Saved" [ref=e156] [cursor=pointer]
