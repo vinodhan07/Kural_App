@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Recipe Smart - Saved Recipes Grid</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" rel="stylesheet">
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              orange: '#FF6B00',
+              'orange-hover': '#E05D00',
+              'orange-light': '#FFF0E5',
+              dark: '#0F172A',
+              card: '#1E293B',
+              border: '#334155',
+              muted: '#94A3B8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0F172A;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .orange-glow {
+      box-shadow: 0 4px 20px -2px rgba(255, 107, 0, 0.45);
+    }
+    .card-hover:active {
+      transform: scale(0.98);
+    }
+  </style>
+</link></head>
+<body class="bg-[#0F172A] text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-[#FF6B00] selection:text-white pb-24">
+<!-- Main Mobile App Wrapper (simulating mobile viewport ~390px-430px centered) -->
+<div class="w-full max-w-md mx-auto flex flex-col min-h-screen relative shadow-2xl bg-[#0F172A]">
+<!-- Status Bar Simulation -->
+<div class="pt-3 px-6 pb-2 flex justify-between items-center text-xs font-semibold text-slate-400 select-none">
+<span>9:41</span>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">signal_cellular_alt</span>
+<span class="material-symbols-outlined text-sm">wifi</span>
+<span class="material-symbols-outlined text-sm rotate-90">battery_full</span>
+</div>
+</div>
+<!-- Header Section -->
+<header class="px-5 pt-3 pb-3 sticky top-0 z-30 bg-[#0F172A]/90 backdrop-blur-md border-b border-[#334155]/40">
+<div class="flex items-center justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="flex h-2 w-2 rounded-full bg-[#FF6B00] animate-pulse"></span>
+<span class="text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">Personal Cookbook</span>
+</div>
+<h1 class="text-2xl font-extrabold text-white tracking-tight mt-0.5">Saved Recipes</h1>
+<p class="text-xs font-medium text-[#94A3B8] mt-0.5">12 recipes in your cookbook</p>
+</div>
+<!-- Header Right Utilities -->
+<div class="flex items-center gap-2">
+<button aria-label="Search saved recipes" class="w-10 h-10 rounded-full bg-[#1E293B] border border-[#334155] flex items-center justify-center text-slate-200 hover:text-white hover:border-[#FF6B00]/60 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button aria-label="Toggle Grid View" class="w-10 h-10 rounded-full bg-[#1E293B] border border-[#334155] flex items-center justify-center text-[#FF6B00] hover:border-[#FF6B00] active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+</div>
+</div>
+<!-- Quick Search Bar (Collapsible or Compact) -->
+<div class="mt-3 relative">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+<input class="w-full bg-[#1E293B]/80 text-xs text-white placeholder-slate-400 rounded-xl pl-10 pr-10 py-2.5 border border-[#334155] focus:outline-none focus:border-[#FF6B00] transition-colors" placeholder="Filter saved by dish, ingredient..." type="text"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+<span class="material-symbols-outlined text-base">tune</span>
+</button>
+</div>
+<!-- Category Filter Pills (Horizontal Scroll) -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 pb-1 -mx-5 px-5">
+<button class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#FF6B00] text-white shadow-md shadow-[#FF6B00]/25 shrink-0 transition-transform active:scale-95">
+<span>All Saved</span>
+<span class="bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-semibold">12</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#1E293B] text-slate-300 border border-[#334155] hover:border-slate-500 hover:text-white shrink-0 transition-all active:scale-95">
+<span>⏱️ Quick Dinner</span>
+<span class="bg-slate-700/60 text-slate-300 text-[10px] px-1.5 py-0.5 rounded-full">5</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#1E293B] text-slate-300 border border-[#334155] hover:border-slate-500 hover:text-white shrink-0 transition-all active:scale-95">
+<span>🥑 High Protein</span>
+<span class="bg-slate-700/60 text-slate-300 text-[10px] px-1.5 py-0.5 rounded-full">4</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#1E293B] text-slate-300 border border-[#334155] hover:border-slate-500 hover:text-white shrink-0 transition-all active:scale-95">
+<span>🍝 Italian</span>
+<span class="bg-slate-700/60 text-slate-300 text-[10px] px-1.5 py-0.5 rounded-full">3</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#1E293B] text-slate-300 border border-[#334155] hover:border-slate-500 hover:text-white shrink-0 transition-all active:scale-95">
+<span>🥗 Keto</span>
+<span class="bg-slate-700/60 text-slate-300 text-[10px] px-1.5 py-0.5 rounded-full">2</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area: 2-Column Saved Recipes Grid -->
+<main class="px-4 py-4 flex-1">
+<!-- Collection Banner / Quick Sorting Info -->
+<div class="flex items-center justify-between mb-3 px-1">
+<span class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+<span>Showing 6 of 12 Recipes</span>
+</span>
+<button class="flex items-center gap-1 text-xs font-medium text-[#FF6B00] hover:underline">
+<span>Recently Added</span>
+<span class="material-symbols-outlined text-sm">swap_vert</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-3.5">
+<!-- Recipe Card 1: Creamy Tuscan Garlic Chicken -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<!-- Using the existing high-res Tuscan Chicken image -->
+<img alt="Creamy Tuscan Garlic Chicken" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida/AEtjO1WJOIRQjyFqxhzphBdEgUkjKsA6XTmLeGc1wYNqiwnvlPl9kwhaog33_XszxhHnMtytBWPX94ONYNAaZoDKTCdxhWKdtMUE2XoR3hZqNzUFgrJnbsbRJ9o8FAeLJrrf2Q3GRUpB_4kC0cR5gOt29cVI9lISiip1UFNtCwNGEdPmPIhg00muL-zqkit_7EP89mGc7msnJC0Myg4XFIq7SocCkBkt6Ah5yQ9ORuSDM5svk9twjqzD7A9h6Pw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Bookmark Ribbon Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#FF6B00] text-white flex items-center justify-center shadow-md shadow-[#FF6B00]/40">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>20 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.9
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  420 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Creamy Tuscan Garlic Chicken
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">check_circle</span>
+                5 In Pantry
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Recipe Card 2: Spicy Honey Glazed Salmon -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<img alt="Spicy Honey Glazed Salmon" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Orange Heart Active Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#1E293B]/80 backdrop-blur-md border border-[#FF6B00]/40 text-[#FF6B00] flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>15 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.8
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  380 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Spicy Honey Glazed Salmon
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">check_circle</span>
+                High Protein
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Recipe Card 3: Avocado Pesto Cream Pasta -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<img alt="Avocado Pesto Cream Pasta" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Bookmark Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#FF6B00] text-white flex items-center justify-center shadow-md shadow-[#FF6B00]/40">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>12 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.7
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  450 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Avocado Pesto Cream Pasta
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-amber-300 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">bolt</span>
+                Quick 12m
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Recipe Card 4: Slow Cooker Smoky Beef Tacos -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<img alt="Slow Cooker Smoky Beef Tacos" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Bookmark Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#FF6B00] text-white flex items-center justify-center shadow-md shadow-[#FF6B00]/40">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>25 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.9
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  520 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Slow Cooker Smoky Beef Tacos
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-sky-400 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">restaurant</span>
+                Family Favorite
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Recipe Card 5: Mediterranean Quinoa Salad Bowl -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<img alt="Mediterranean Quinoa Salad Bowl" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Bookmark Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#FF6B00] text-white flex items-center justify-center shadow-md shadow-[#FF6B00]/40">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>10 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.6
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  310 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Mediterranean Quinoa Salad Bowl
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">eco</span>
+                Low Calorie
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Recipe Card 6: Classic Japanese Tonkotsu Ramen -->
+<article class="group bg-[#1E293B] rounded-2xl border border-[#334155] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/20 card-hover transition-all hover:border-[#FF6B00]/40">
+<div class="relative aspect-[4/3] w-full overflow-hidden bg-slate-800">
+<img alt="Classic Japanese Tonkotsu Ramen" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="https://www.gstatic.com/labs-code/stitch/stitch-placeholder-300x300.svg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-[#1E293B] via-transparent to-black/30"></div>
+<!-- Bookmark Badge -->
+<div class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-[#FF6B00] text-white flex items-center justify-center shadow-md shadow-[#FF6B00]/40">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</div>
+<!-- Time Badge -->
+<div class="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-semibold text-white border border-white/10">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">schedule</span>
+<span>30 min</span>
+</div>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between text-[11px] mb-1">
+<span class="flex items-center gap-1 text-amber-400 font-bold">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.9
+                </span>
+<span class="text-[#94A3B8] font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px] text-[#FF6B00]">local_fire_department</span>
+                  610 kcal
+                </span>
+</div>
+<h3 class="text-xs font-bold text-white leading-snug line-clamp-2 group-hover:text-[#FF6B00] transition-colors">
+                Classic Japanese Tonkotsu Ramen
+              </h3>
+</div>
+<div class="mt-3 pt-2.5 border-t border-[#334155]/60 flex items-center justify-between">
+<span class="text-[10px] text-amber-400 font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">soup_kitchen</span>
+                Rich Umami
+              </span>
+<button class="w-6 h-6 rounded-full bg-slate-700/60 hover:bg-[#FF6B00] hover:text-white flex items-center justify-center text-slate-300 transition-colors" title="Quick view">
+<span class="material-symbols-outlined text-xs">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+<!-- Quick Collections Carousel / Folder preview -->
+<div class="mt-6 mb-2">
+<div class="flex items-center justify-between mb-2 px-1">
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Custom Collections</h2>
+<span class="text-xs text-[#FF6B00] font-semibold">3 folders</span>
+</div>
+<div class="grid grid-cols-3 gap-2.5">
+<div class="bg-[#1E293B]/60 p-2.5 rounded-xl border border-[#334155]/60 flex flex-col items-center text-center cursor-pointer hover:border-[#FF6B00]/40 transition-colors">
+<span class="text-lg mb-1">🍝</span>
+<span class="text-[11px] font-bold text-white truncate w-full">Date Nights</span>
+<span class="text-[9px] text-[#94A3B8]">4 recipes</span>
+</div>
+<div class="bg-[#1E293B]/60 p-2.5 rounded-xl border border-[#334155]/60 flex flex-col items-center text-center cursor-pointer hover:border-[#FF6B00]/40 transition-colors">
+<span class="text-lg mb-1">💪</span>
+<span class="text-[11px] font-bold text-white truncate w-full">Gym Fuel</span>
+<span class="text-[9px] text-[#94A3B8]">5 recipes</span>
+</div>
+<div class="bg-[#1E293B]/60 p-2.5 rounded-xl border border-[#334155]/60 flex flex-col items-center text-center cursor-pointer hover:border-[#FF6B00]/40 transition-colors">
+<span class="text-lg mb-1">🍰</span>
+<span class="text-[11px] font-bold text-white truncate w-full">Sweet Cravings</span>
+<span class="text-[9px] text-[#94A3B8]">3 recipes</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Floating Action Button (FAB) -->
+<div class="fixed bottom-20 right-5 z-40 max-w-md">
+<button class="flex items-center gap-2 bg-[#FF6B00] hover:bg-[#E05D00] text-white px-4 py-3 rounded-full font-bold text-xs shadow-xl orange-glow transition-transform active:scale-95 border border-white/20">
+<span class="material-symbols-outlined text-base">add</span>
+<span>New Collection</span>
+</button>
+</div>
+<!-- Fixed Bottom Tab Bar Navigation -->
+<nav class="fixed bottom-0 left-0 right-0 z-50 bg-[#0F172A]/95 backdrop-blur-lg border-t border-[#334155]/60 pb-safe">
+<div class="max-w-md mx-auto px-6 py-2 flex items-center justify-between">
+<!-- Tab 1: Home -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-[#94A3B8] hover:text-white transition-colors group" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">restaurant</span>
+<span class="text-[10px] font-medium">Home</span>
+</a>
+<!-- Tab 2: Ingredients -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-[#94A3B8] hover:text-white transition-colors group" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">kitchen</span>
+<span class="text-[10px] font-medium">Ingredients</span>
+</a>
+<!-- Tab 3: Recipe -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-[#94A3B8] hover:text-white transition-colors group" href="#">
+<span class="material-symbols-outlined text-[22px] group-hover:scale-110 transition-transform">menu_book</span>
+<span class="text-[10px] font-medium">Recipe</span>
+</a>
+<!-- Tab 4: Saved (ACTIVE) -->
+<a class="flex flex-col items-center justify-center gap-0.5 text-[#FF6B00] font-bold relative" href="#">
+<div class="relative">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+<span class="absolute -top-1 -right-1.5 flex h-2 w-2 rounded-full bg-[#FF6B00] ring-2 ring-[#0F172A]"></span>
+</div>
+<span class="text-[10px] font-bold text-[#FF6B00]">Saved</span>
+<span class="w-1 h-1 rounded-full bg-[#FF6B00] mt-0.5"></span>
+</a>
+</div>
+</nav>
+</div>
+</body>
+</html>

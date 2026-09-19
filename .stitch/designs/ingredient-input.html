@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Recipe Smart - Fridge &amp; Ingredient Input</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#6d3a00",
+            "primary": "#ffb693",
+            "on-secondary": "#4c2700",
+            "on-error-container": "#ffdad6",
+            "on-tertiary": "#472a00",
+            "on-primary-fixed-variant": "#7a3000",
+            "tertiary-fixed": "#ffddb8",
+            "on-primary-container": "#572000",
+            "surface-bright": "#31394d",
+            "secondary": "#ffb77b",
+            "on-primary": "#561f00",
+            "surface-container-high": "#222a3d",
+            "on-tertiary-container": "#482b00",
+            "on-primary-fixed": "#351000",
+            "background": "#0b1326",
+            "on-surface-variant": "#e2bfb0",
+            "outline-variant": "#5a4136",
+            "secondary-container": "#a55a00",
+            "surface-container-highest": "#2d3449",
+            "primary-fixed": "#ffdbcc",
+            "secondary-fixed": "#ffdcc2",
+            "error-container": "#93000a",
+            "tertiary-fixed-dim": "#ffb95f",
+            "inverse-surface": "#dae2fd",
+            "surface-container-lowest": "#060e20",
+            "secondary-fixed-dim": "#ffb77b",
+            "on-secondary-fixed": "#2e1500",
+            "tertiary-container": "#d58800",
+            "primary-container": "#ff6b00",
+            "on-tertiary-fixed": "#2a1700",
+            "surface-container-low": "#131b2e",
+            "on-error": "#690005",
+            "primary-fixed-dim": "#ffb693",
+            "surface-variant": "#2d3449",
+            "surface-container": "#171f33",
+            "inverse-on-surface": "#283044",
+            "on-background": "#dae2fd",
+            "tertiary": "#ffb95f",
+            "inverse-primary": "#a04100",
+            "on-surface": "#dae2fd",
+            "outline": "#a98a7d",
+            "surface": "#0b1326",
+            "surface-tint": "#ffb693",
+            "surface-dim": "#0b1326",
+            "on-tertiary-fixed-variant": "#653e00",
+            "on-secondary-container": "#ffede1",
+            "error": "#ffb4ab"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2.25rem",
+            "space-sm": "0.5rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "1rem",
+            "margin-mobile": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .glow-orange-sm {
+      box-shadow: 0 0 16px -2px rgba(255, 107, 0, 0.35);
+    }
+    .glow-orange-btn {
+      box-shadow: 0 10px 25px -4px rgba(255, 107, 0, 0.45);
+    }
+    /* Hide scrollbar for clean horizontal snap */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center items-start selection:bg-primary-container selection:text-on-primary-container">
+<!-- Mobile Viewport Frame -->
+<div class="w-full max-w-[420px] min-h-screen bg-background relative flex flex-col pb-36 shadow-2xl">
+<!-- Top App Bar & Status Area -->
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md px-margin-mobile pt-4 pb-3 flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center border border-surface-variant hover:border-outline-variant transition-colors active:scale-95 duration-150">
+<span class="material-symbols-outlined text-on-surface" data-icon="arrow_back">arrow_back</span>
+</button>
+<div>
+<span class="text-label-sm font-label-sm text-primary uppercase tracking-widest block font-bold">Fridge Scanner</span>
+<h1 class="text-headline-sm font-headline-sm text-on-surface font-bold tracking-tight">Recipe Smart</h1>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<button aria-label="Scan camera" class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center border border-surface-variant text-on-surface hover:text-primary transition-colors active:scale-95 duration-150" title="Scan receipt or pantry">
+<span class="material-symbols-outlined" data-icon="photo_camera">photo_camera</span>
+</button>
+<button aria-label="Notifications" class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center border border-surface-variant text-on-surface hover:text-primary transition-colors active:scale-95 duration-150 relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-margin-mobile pt-2 space-y-space-lg">
+<!-- Page Intro Header Card -->
+<section class="space-y-1">
+<h2 class="text-headline-md font-headline-md text-on-surface font-extrabold tracking-tight">
+          What's in your fridge?
+        </h2>
+<p class="text-body-md font-body-md text-on-surface-variant/80">
+          Add ingredients you have on hand to generate delicious chef-crafted custom recipes.
+        </p>
+</section>
+<!-- Input Search Container -->
+<section>
+<div class="bg-surface-container border border-surface-variant rounded-2xl p-1.5 pl-3 flex items-center space-x-2 shadow-sm focus-within:border-primary-container focus-within:ring-1 focus-within:ring-primary-container transition-all duration-200">
+<span class="material-symbols-outlined text-outline" data-icon="search">search</span>
+<input class="w-full bg-transparent border-none text-body-md font-body-md text-on-surface placeholder:text-outline/70 focus:outline-none focus:ring-0 p-0" placeholder="Type ingredient (e.g. Chicken, Tomato)..." type="text"/>
+<button class="px-4 py-2.5 rounded-xl bg-primary-container text-white font-label-lg text-label-lg flex items-center space-x-1 hover:brightness-110 active:scale-95 transition-all glow-orange-sm whitespace-nowrap font-bold">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+<span>Add</span>
+</button>
+</div>
+<!-- Mini Quick Suggestions horizontal scroller -->
+<div class="flex items-center space-x-2 mt-2.5 overflow-x-auto no-scrollbar py-1 text-label-sm font-label-sm">
+<span class="text-outline text-label-sm uppercase tracking-wider pl-1">Suggested:</span>
+<button class="px-2.5 py-1 rounded-full bg-surface-container-high border border-surface-variant text-on-surface-variant hover:text-primary hover:border-primary-container/50 whitespace-nowrap transition-colors flex items-center space-x-1">
+<span>🧄 Garlic Cloves</span>
+</button>
+<button class="px-2.5 py-1 rounded-full bg-surface-container-high border border-surface-variant text-on-surface-variant hover:text-primary hover:border-primary-container/50 whitespace-nowrap transition-colors flex items-center space-x-1">
+<span>🍋 Lemon Juice</span>
+</button>
+<button class="px-2.5 py-1 rounded-full bg-surface-container-high border border-surface-variant text-on-surface-variant hover:text-primary hover:border-primary-container/50 whitespace-nowrap transition-colors flex items-center space-x-1">
+<span>🫑 Bell Pepper</span>
+</button>
+</div>
+</section>
+<!-- Active Selected Ingredients Section -->
+<section class="space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-2">
+<h3 class="text-label-lg font-label-lg text-on-surface font-bold tracking-wide">
+              Selected Ingredients
+            </h3>
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary font-label-sm text-label-sm border border-primary-container/40">5 items</span>
+</div>
+<button class="text-label-sm font-label-sm text-outline hover:text-primary transition-colors flex items-center space-x-1 active:scale-95 duration-150">
+<span class="material-symbols-outlined" data-icon="delete_sweep">delete_sweep</span>
+<span>Clear all</span>
+</button>
+</div>
+<!-- Wrapping Interactive Selected Chips -->
+<div class="flex flex-wrap gap-2 pt-1">
+<!-- Tag 1 -->
+<div class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full bg-surface-container border border-primary-container/60 shadow-sm glow-orange-sm text-on-surface group hover:border-primary-container transition-all">
+<span class="text-base leading-none">🍗</span>
+<span class="text-label-md font-label-md font-semibold">Chicken Breast</span>
+<button aria-label="Remove Chicken Breast" class="w-4 h-4 rounded-full flex items-center justify-center text-outline group-hover:text-primary hover:bg-surface-variant active:scale-90 transition-colors">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<!-- Tag 2 -->
+<div class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full bg-surface-container border border-primary-container/60 shadow-sm glow-orange-sm text-on-surface group hover:border-primary-container transition-all">
+<span class="text-base leading-none">🍅</span>
+<span class="text-label-md font-label-md font-semibold">Cherry Tomatoes</span>
+<button aria-label="Remove Cherry Tomatoes" class="w-4 h-4 rounded-full flex items-center justify-center text-outline group-hover:text-primary hover:bg-surface-variant active:scale-90 transition-colors">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<!-- Tag 3 -->
+<div class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full bg-surface-container border border-primary-container/60 shadow-sm glow-orange-sm text-on-surface group hover:border-primary-container transition-all">
+<span class="text-base leading-none">🧄</span>
+<span class="text-label-md font-label-md font-semibold">Garlic</span>
+<button aria-label="Remove Garlic" class="w-4 h-4 rounded-full flex items-center justify-center text-outline group-hover:text-primary hover:bg-surface-variant active:scale-90 transition-colors">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<!-- Tag 4 -->
+<div class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full bg-surface-container border border-primary-container/60 shadow-sm glow-orange-sm text-on-surface group hover:border-primary-container transition-all">
+<span class="text-base leading-none">🧀</span>
+<span class="text-label-md font-label-md font-semibold">Mozzarella Cheese</span>
+<button aria-label="Remove Mozzarella Cheese" class="w-4 h-4 rounded-full flex items-center justify-center text-outline group-hover:text-primary hover:bg-surface-variant active:scale-90 transition-colors">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<!-- Tag 5 -->
+<div class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full bg-surface-container border border-primary-container/60 shadow-sm glow-orange-sm text-on-surface group hover:border-primary-container transition-all">
+<span class="text-base leading-none">🌿</span>
+<span class="text-label-md font-label-md font-semibold">Fresh Basil</span>
+<button aria-label="Remove Fresh Basil" class="w-4 h-4 rounded-full flex items-center justify-center text-outline group-hover:text-primary hover:bg-surface-variant active:scale-90 transition-colors">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Quick Pantry Staples Shortcuts (One-tap add) -->
+<section class="space-y-3">
+<div>
+<div class="flex items-center justify-between">
+<h3 class="text-label-lg font-label-lg text-on-surface font-bold">
+              Quick Pantry Staples
+            </h3>
+<span class="text-label-sm font-label-sm text-outline">Tap to add</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant/70">
+            Frequently used basics in everyday culinary recipes.
+          </p>
+</div>
+<!-- Grid of Staples -->
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Staple Item 1 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🥔</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Potatoes</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 2 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🧅</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Onions</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 3 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🥚</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Eggs</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 4 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🥑</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Avocado</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 5 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🧈</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Butter</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 6 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🍚</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Rice</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 7 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🌶️</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Chili</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+<!-- Staple Item 8 -->
+<button class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-surface-variant active:border-primary-container active:scale-[0.98] transition-all text-left group">
+<div class="flex items-center space-x-2.5">
+<span class="text-lg">🫒</span>
+<span class="text-body-md font-body-md text-on-surface font-medium group-hover:text-white">Olive Oil</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant group-hover:bg-primary-container group-hover:text-white flex items-center justify-center text-outline transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+</div>
+</button>
+</div>
+</section>
+<!-- Culinary Match Inspiration Bento Preview -->
+<section class="p-3.5 rounded-2xl bg-surface-container border border-surface-variant flex items-center space-x-3.5 relative overflow-hidden">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary shrink-0 border border-surface-variant/80">
+<span class="material-symbols-outlined text-2xl" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<div class="flex-1 min-w-0">
+<h4 class="text-label-md font-label-md font-bold text-on-surface">Caprese Stuffed Chicken</h4>
+<p class="text-body-sm font-body-sm text-on-surface-variant/80 truncate">Matches 5 of 5 ingredients currently in list</p>
+</div>
+<div class="px-2.5 py-1 rounded-lg bg-surface-variant/60 text-secondary font-label-sm text-label-sm border border-secondary/30">
+          100% Match
+        </div>
+</section>
+</main>
+<!-- Sticky Bottom Generation CTA Area -->
+<div class="fixed bottom-[74px] left-0 w-full z-40 px-margin-mobile pointer-events-none">
+<div class="max-w-[420px] mx-auto pointer-events-auto">
+<button class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#FF8800] text-white font-label-lg text-label-lg flex items-center justify-center space-x-2 glow-orange-btn hover:brightness-110 active:scale-[0.98] transition-all font-bold">
+<span class="material-symbols-outlined text-xl" data-icon="sparkles">arrow_back_ios_new</span>
+<span>Generate Smart Recipe (5 ingredients)</span>
+</button>
+</div>
+</div>
+<!-- Bottom Navigation Bar (Shared Component Execution) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-space-md py-space-xs pb-safe bg-surface-container-high/90 backdrop-blur-md border-t-0 shadow-lg shadow-black/40">
+<!-- Nav Item 1: Home -->
+<button aria-label="Home" class="flex flex-col items-center justify-center text-outline font-label-sm hover:text-primary transition-colors duration-200 py-1 flex-1">
+<span class="material-symbols-outlined text-[22px] mb-0.5" data-icon="restaurant">restaurant</span>
+<span class="text-label-sm font-label-sm">Home</span>
+</button>
+<!-- Nav Item 2: Ingredients (ACTIVE) -->
+<button aria-current="page" aria-label="Ingredients" class="flex flex-col items-center justify-center text-primary-container font-label-sm relative transition-colors duration-200 py-1 flex-1">
+<span class="material-symbols-outlined text-[22px] mb-0.5" data-icon="kitchen" data-weight="fill" style="font-variation-settings: 'FILL' 1;">kitchen</span>
+<span class="text-label-sm font-label-sm font-bold text-primary-container">Ingredients</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container mt-0.5 shadow-sm"></span>
+</button>
+<!-- Nav Item 3: Recipe -->
+<button aria-label="Recipe" class="flex flex-col items-center justify-center text-outline font-label-sm hover:text-primary transition-colors duration-200 py-1 flex-1">
+<span class="material-symbols-outlined text-[22px] mb-0.5" data-icon="menu_book">menu_book</span>
+<span class="text-label-sm font-label-sm">Recipe</span>
+</button>
+<!-- Nav Item 4: Saved -->
+<button aria-label="Saved" class="flex flex-col items-center justify-center text-outline font-label-sm hover:text-primary transition-colors duration-200 py-1 flex-1">
+<span class="material-symbols-outlined text-[22px] mb-0.5" data-icon="bookmark">bookmark</span>
+<span class="text-label-sm font-label-sm">Saved</span>
+</button>
+</nav>
+</div>
+</body></html>

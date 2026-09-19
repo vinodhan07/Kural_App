@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Recipe Smart</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#131b2e",
+            "surface-tint": "#ffb693",
+            "on-secondary-fixed": "#2e1500",
+            "background": "#0b1326",
+            "on-error": "#690005",
+            "outline-variant": "#5a4136",
+            "primary-container": "#ff6b00",
+            "on-primary": "#561f00",
+            "inverse-primary": "#a04100",
+            "on-secondary-container": "#ffede1",
+            "on-primary-fixed": "#351000",
+            "on-secondary": "#4c2700",
+            "surface-bright": "#31394d",
+            "error": "#ffb4ab",
+            "tertiary": "#ffb95f",
+            "on-tertiary": "#472a00",
+            "inverse-surface": "#dae2fd",
+            "surface-container-high": "#222a3d",
+            "primary": "#ffb693",
+            "on-tertiary-container": "#482b00",
+            "tertiary-container": "#d58800",
+            "surface-container-highest": "#2d3449",
+            "surface": "#0b1326",
+            "error-container": "#93000a",
+            "on-surface": "#dae2fd",
+            "tertiary-fixed": "#ffddb8",
+            "on-surface-variant": "#e2bfb0",
+            "tertiary-fixed-dim": "#ffb95f",
+            "on-tertiary-fixed-variant": "#653e00",
+            "surface-variant": "#2d3449",
+            "outline": "#a98a7d",
+            "surface-dim": "#0b1326",
+            "on-secondary-fixed-variant": "#6d3a00",
+            "inverse-on-surface": "#283044",
+            "on-primary-fixed-variant": "#7a3000",
+            "secondary-fixed": "#ffdcc2",
+            "secondary-fixed-dim": "#ffb77b",
+            "on-error-container": "#ffdad6",
+            "secondary": "#ffb77b",
+            "secondary-container": "#a55a00",
+            "on-primary-container": "#572000",
+            "surface-container-lowest": "#060e20",
+            "surface-container": "#171f33",
+            "on-tertiary-fixed": "#2a1700",
+            "primary-fixed": "#ffdbcc",
+            "on-background": "#dae2fd",
+            "primary-fixed-dim": "#ffb693"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter-mobile": "0.75rem",
+            "margin-mobile": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.25rem",
+            "space-xl": "2.25rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen selection:bg-primary-container selection:text-white pb-32">
+<!-- TopAppBar Component (from Shared JSON specifications) -->
+<header class="bg-surface dark:bg-surface shadow-sm sticky top-0 z-40">
+<div class="flex justify-between items-center w-full px-margin-mobile py-space-sm max-w-7xl mx-auto">
+<!-- Brand Left Anchor -->
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-primary-container/15 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<span class="text-headline-md font-headline-md font-bold text-on-surface dark:text-on-surface tracking-tight">Recipe Smart</span>
+</div>
+<!-- Trailing Action & Avatar Profile -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors duration-200 active:scale-95">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container ring-2 ring-background"></span>
+</button>
+<div class="w-9 h-9 rounded-full ring-2 ring-primary-container/50 overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="A portrait shot of a contemporary culinary chef in deep slate ambient lighting wearing a sleek black apron, soft warm key light from the side, modern editorial culinary profile aesthetic with crisp focus and dark background tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGqgV07e0TwQQ1j0tfz3bTByCjLog9yeDg3fCMysP272_vyqcgGqVnF1khRpXAY83hwt3VMxLRB-3zUinPhThQkcVHvKaJHtYaGn_ASlx-1dUnu9SFGMgLaqgcFJLKHt247l0xsdwNEKld-7LJGmXBKrQIf2GtIutQcklJakFPbWKYEONpOZIaZrIeV1rUp4EK4V08vyrUliuMUpKS-ovJba55MRdR_jDp_X3vCxXxkja1MkQilUoOChE5kqWAffrthDokeBeP1aA"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Mobile Canvas Container -->
+<main class="max-w-md mx-auto px-margin-mobile pt-space-md space-y-space-lg">
+<!-- Search Bar & Filter Section -->
+<section class="flex items-center gap-2.5">
+<div class="relative flex-1 flex items-center bg-surface-container rounded-full border border-surface-variant focus-within:border-primary-container transition-all shadow-sm">
+<span class="material-symbols-outlined absolute left-3.5 text-outline text-xl pointer-events-none">search</span>
+<input class="w-full bg-transparent pl-11 pr-4 py-3 text-body-md font-body-md text-on-surface placeholder:text-outline focus:outline-none border-0" placeholder="Search recipes, ingredients, chefs..." type="text"/>
+</div>
+<button aria-label="Filter Recipes" class="w-12 h-12 shrink-0 rounded-full bg-primary-container text-white flex items-center justify-center shadow-lg shadow-primary-container/25 hover:brightness-110 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-xl">tune</span>
+</button>
+</section>
+<!-- Food Categories Horizontal Scroller -->
+<section class="overflow-x-auto no-scrollbar -mx-margin-mobile px-margin-mobile">
+<div class="flex items-center gap-2 min-w-max pb-1">
+<!-- Active Chip -->
+<button class="px-4 py-2 rounded-full bg-primary-container text-white text-label-md font-label-md shadow-md shadow-primary-container/20 flex items-center gap-1.5 transition-transform active:scale-95">
+<span>🔥</span>
+<span>All Recipes</span>
+</button>
+<!-- Category Chips -->
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🍕</span>
+<span>Italian</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🥗</span>
+<span>Healthy</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🍜</span>
+<span>Asian</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>⏱️</span>
+<span>Quick 15-Min</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🍰</span>
+<span>Desserts</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🥩</span>
+<span>BBQ</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container border border-surface-variant text-on-surface-variant hover:text-on-surface text-label-md font-label-md flex items-center gap-1.5 transition-colors active:scale-95">
+<span>🥑</span>
+<span>Vegan</span>
+</button>
+</div>
+</section>
+<!-- Featured Recipes Carousel Section -->
+<section class="space-y-space-sm">
+<div class="flex items-center justify-between">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Featured Today</h2>
+<a class="text-primary font-label-md text-label-md hover:underline flex items-center gap-0.5" href="recipe-result.html">
+<span>See All</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+</a>
+</div>
+<div class="overflow-x-auto no-scrollbar -mx-margin-mobile px-margin-mobile flex gap-4 snap-x snap-mandatory">
+<!-- Hero Featured Card 1 -->
+<div class="snap-start shrink-0 w-[85%] relative rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-xl">
+<div class="relative h-56 w-full">
+<img class="w-full h-full object-cover" data-alt="Gourmet creamy Tuscan garlic chicken skillet with seared golden chicken breast, sun-dried tomatoes, and fresh baby spinach in a silky cream sauce, captured in warm dramatic culinary lighting against deep slate rustic tabletop backdrop, high-end food styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKHuarT83CwdPKxm1HOB9z2hmdah6i2cygtFt1YVSof85sb1QX-CBCQcLLzDWUA3bj1a0v4ZDmEaE2T60QEfPxjlAJrZeL1_NY8A1hI-GurEXUx7GDP3MPhW8jP3L14HiYb-DgoJxTABMD4HHxd2IK7si3lrguduDiIfeHyrt0-fCkhaaXjIAvNbY92gpTPL6HQJLTAYZ0evQ42-hu0RTeTR1kgcSvlHmU1jo2iQmu4I9kPGosjXk7UoGr9OGlmcWUipPJGLTBseo"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/40 to-transparent"></div>
+<!-- Bookmark Button -->
+<button class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-high/85 backdrop-blur-md border border-surface-variant/60 flex items-center justify-center text-primary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</button>
+<!-- Badges Overlay -->
+<div class="absolute top-3 left-3 flex items-center gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-primary-container text-white text-label-sm font-label-sm flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                15 mins
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high/90 backdrop-blur-sm border border-surface-variant text-on-surface text-label-sm font-label-sm">
+                Easy
+              </span>
+</div>
+</div>
+<div class="p-4 space-y-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface line-clamp-1">Creamy Tuscan Garlic Chicken</h3>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-md font-label-md text-on-surface font-semibold">4.9</span>
+<span class="text-outline text-label-sm">(1.2k)</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant text-label-md">
+<span class="material-symbols-outlined text-sm">local_fire_department</span>
+<span>420 kcal</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Hero Featured Card 2 (Peek) -->
+<div class="snap-start shrink-0 w-[85%] relative rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-xl">
+<div class="relative h-56 w-full">
+<img class="w-full h-full object-cover" data-alt="Artisanal wood-fired sourdough pizza topped with fresh buffalo mozzarella, vibrant basil leaves, and slow-roasted San Marzano tomatoes, with blistered crust in moody kitchen lighting with deep navy slate accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBM2C3_1Eld0kyKRUCO0Gb5qhUKF1ItS4PXQC1iuLpfNmJXsjfl8YpPzLm5IXJBms7edXaTUeR__zNkJ9LwjhEv5pDr7b7xWAsa2sKc1ELLd_KwrHYZsiX5_cVrLfy02yuuVs0OfTm3WF7bsvRFwiOBAWiNOlirQELkuVgJe4uksLEtI-x8nUv16qMDdwIMM_8YwND6_qcEo3eLDASLbdXp6CS1hLvJTjOvPmAnG2jWp5-lJeZcVZiK-LB5oK8S3embyHtUMYFDvJo"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-surface-container/40 to-transparent"></div>
+<button class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-high/85 backdrop-blur-md border border-surface-variant/60 flex items-center justify-center text-outline active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-lg">bookmark</span>
+</button>
+<div class="absolute top-3 left-3 flex items-center gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-primary-container text-white text-label-sm font-label-sm flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                20 mins
+              </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high/90 backdrop-blur-sm border border-surface-variant text-on-surface text-label-sm font-label-sm">
+                Medium
+              </span>
+</div>
+</div>
+<div class="p-4 space-y-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface line-clamp-1">Wood-Fired Truffle Margherita</h3>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-md font-label-md text-on-surface font-semibold">4.8</span>
+<span class="text-outline text-label-sm">(860)</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant text-label-md">
+<span class="material-symbols-outlined text-sm">local_fire_department</span>
+<span>510 kcal</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Popular This Week (2-Column Grid) -->
+<section class="space-y-space-sm">
+<div class="flex flex-col">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Popular This Week</h2>
+<p class="text-body-sm font-body-sm text-outline">Hand-picked fast dinners</p>
+</div>
+<div class="grid grid-cols-2 gap-3.5">
+<!-- Card 1 -->
+<div class="rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-md flex flex-col group">
+<div class="relative h-36 w-full">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Pan-seared glazed salmon fillet coated in spicy honey citrus reduction, garnished with sesame seeds and scallions, served in a dark ceramic bowl, moody culinary photography with warm amber highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwMY1nHAgjjX6a3XniCMFYW6VZVDyk14S1EABTSwxN9w7mGVnHjKCA9nrH-7yJhzE70xI_XeKdM0hDP-87BxtjE4I-F1Jjh4nYyzMzVEadF2-hd6j65leQEwAkzkgCP-rzWL2c5cYg5s7ofXeSbF5Fw88kWvotbYnTuEKoqOmBH85R1gnHfp9nEnmAvhthYgEWAsRAa4S_5pD8xG4Idi97bNMddyf6oAyptijC9w_CYA8jgvKjtTwBjC6Go6i6Uj5NchxOU1fuUK8"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<button class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-high/80 backdrop-blur-sm border border-surface-variant/60 flex items-center justify-center text-outline hover:text-primary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-sm">bookmark</span>
+</button>
+<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-surface-container-high/90 text-on-surface text-label-sm font-label-sm border border-surface-variant flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs text-primary">schedule</span>
+              20m
+            </span>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between space-y-2">
+<h4 class="text-label-lg font-label-lg text-on-surface line-clamp-2 leading-tight">Spicy Honey Glazed Salmon</h4>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline pt-1">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-sm font-label-sm text-on-surface">4.8</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">380 kcal</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-md flex flex-col group">
+<div class="relative h-36 w-full">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Vibrant green avocado pesto fettuccine pasta topped with pine nuts, shaved parmesan cheese and fresh basil, captured in warm dramatic dark-mode kitchen atmosphere, high-end fine dining plating." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiUusYOzeClwuizSGFn1vxYkDnrGQKbCex0CxQEVAZBi5ss549NVkIyai4gk6ww_trMUeXoRtA0KKjCLCLbDuga5DkTrotYuC2Eh2RiQu1gvPyAfaMO9Ihfj2-tBzFQShpjfYTR_wRnkK0St9WMjtcr5q9PpcmFtWVBA9OqdZ_IfsR6hcEVCibvW6pC4eGs_u0zxKnF7uVF7n5dVIyJ8aTCKcN72XXTbV4bD8kKJgC7Mb4TqGFPVWoFPN2olhOgut4hHWezwwwPjA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<button class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-high/80 backdrop-blur-sm border border-surface-variant/60 flex items-center justify-center text-outline hover:text-primary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-sm">bookmark</span>
+</button>
+<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-surface-container-high/90 text-on-surface text-label-sm font-label-sm border border-surface-variant flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs text-primary">schedule</span>
+              12m
+            </span>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between space-y-2">
+<h4 class="text-label-lg font-label-lg text-on-surface line-clamp-2 leading-tight">Avocado Pesto Pasta</h4>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline pt-1">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-sm font-label-sm text-on-surface">4.7</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">450 kcal</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-md flex flex-col group">
+<div class="relative h-36 w-full">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Three charred street-style beef tacos in warm corn tortillas with diced red onions, fresh cilantro, lime wedges, and spicy red salsa against a dark slate rustic counter with rich shadows." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsS0UTv3AS2m5UAruISX8enHBPM1zw6KlGjxHf6QBoDa52m7BIvQSa9-MRq9AUX8BDyPRazuUxVlqeBGX9pHfL4kmPyf6m_vPZQc3OVsKFpULjssjWm3w5yozPlAmkPBeFTFQkzTJL3A-9eKH793ak2x0qX0cF0tjN5jzND_CjzXROmQKS3mgQKaO5PguQlQcFYPC3KEumBUeSWxCG2k8fZrrrlrABfgg3P56ZA3okgUMGxtbAYoznzkRYV4_YKkjGh4o3zPcpwbE"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<button class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-high/80 backdrop-blur-sm border border-surface-variant/60 flex items-center justify-center text-outline hover:text-primary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-sm">bookmark</span>
+</button>
+<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-surface-container-high/90 text-on-surface text-label-sm font-label-sm border border-surface-variant flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs text-primary">schedule</span>
+              18m
+            </span>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between space-y-2">
+<h4 class="text-label-lg font-label-lg text-on-surface line-clamp-2 leading-tight">Smoky Beef Tacos</h4>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline pt-1">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-sm font-label-sm text-on-surface">4.9</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">520 kcal</span>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="rounded-2xl overflow-hidden bg-surface-container border border-surface-variant shadow-md flex flex-col group">
+<div class="relative h-36 w-full">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Nourishing Mediterranean quinoa bowl arranged with kalamata olives, crisp diced cucumbers, cherry tomatoes, creamy feta cheese and lemon tahini drizzle, set on dark stone background with soft directional light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj5OlQF9GmCmowPCEwVKTGzIUsOqEzHJW17439YSXWp3qZ7qN4o-ouH1DdhiVlO2DOYp6E2a1B3IcRhj7ASaDRyrQzKVG7k36nPMogtv4cQEosKQRpUELbGl5RF4zeUXliPIcEHLNDI5_5KQtTEVGymdTOSRH8EoEghOPvE_RXsdRo7kN-Beq6ESs44go0SXGkHwqqEizDK4ix-4biNLE7yqt6bjcsaljLGn0QEUDTXCLbcCXsEgQg7peGRfT2liibiuPk2sVSbUc"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<button class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-high/80 backdrop-blur-sm border border-surface-variant/60 flex items-center justify-center text-outline hover:text-primary active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-sm">bookmark</span>
+</button>
+<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-surface-container-high/90 text-on-surface text-label-sm font-label-sm border border-surface-variant flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs text-primary">schedule</span>
+              10m
+            </span>
+</div>
+<div class="p-3 flex-1 flex flex-col justify-between space-y-2">
+<h4 class="text-label-lg font-label-lg text-on-surface line-clamp-2 leading-tight">Mediterranean Quinoa Bowl</h4>
+<div class="flex items-center justify-between text-body-sm font-body-sm text-outline pt-1">
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-label-sm font-label-sm text-on-surface">4.6</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">310 kcal</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar Component (Preserving Exact Content & Injected Styles from Shared JSON) -->
+<nav class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md rounded-full bg-surface-container-high/90 dark:bg-surface-container-high/90 backdrop-blur-md border border-outline-variant/40 dark:border-outline-variant/40 shadow-lg shadow-black/40 z-50 py-2.5 px-3">
+<div class="flex justify-around items-center w-full">
+<!-- Destination 1: Home (Active) -->
+<a class="flex flex-col items-center justify-center text-primary-container dark:text-primary-container font-label-sm relative active:scale-90 transition-transform duration-150" href="index.html">
+<span class="material-symbols-outlined text-2xl" data-icon="restaurant">restaurant</span>
+<span class="text-label-sm font-label-sm mt-0.5">Home</span>
+<span class="absolute -bottom-1 w-4 h-1 rounded-full bg-primary-container shadow-sm shadow-primary-container"></span>
+</a>
+<!-- Destination 2: Ingredients -->
+<a class="flex flex-col items-center justify-center text-outline dark:text-outline font-label-sm hover:text-primary dark:hover:text-primary transition-colors duration-200 active:scale-90" href="ingredient-input.html">
+<span class="material-symbols-outlined text-2xl" data-icon="kitchen">kitchen</span>
+<span class="text-label-sm font-label-sm mt-0.5">Ingredients</span>
+</a>
+<!-- Destination 3: Recipe -->
+<a class="flex flex-col items-center justify-center text-outline dark:text-outline font-label-sm hover:text-primary dark:hover:text-primary transition-colors duration-200 active:scale-90" href="recipe-result.html">
+<span class="material-symbols-outlined text-2xl" data-icon="menu_book">menu_book</span>
+<span class="text-label-sm font-label-sm mt-0.5">Recipe</span>
+</a>
+<!-- Destination 4: Saved -->
+<a class="flex flex-col items-center justify-center text-outline dark:text-outline font-label-sm hover:text-primary dark:hover:text-primary transition-colors duration-200 active:scale-90" href="saved-recipes.html">
+<span class="material-symbols-outlined text-2xl" data-icon="bookmark">bookmark</span>
+<span class="text-label-sm font-label-sm mt-0.5">Saved</span>
+</a>
+</div>
+</nav>
+</body></html>
