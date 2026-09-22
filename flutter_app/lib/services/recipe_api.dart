@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class RecipeApiService {
-  static const String baseUrl = 'http://localhost:5000/api';
+  static const String _defaultUrl = 'http://localhost:5000/api';
+  static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: _defaultUrl);
 
   static Future<List<dynamic>> getRecipes({String? category, String? search}) async {
     try {
