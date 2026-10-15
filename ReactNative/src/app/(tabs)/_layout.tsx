@@ -50,6 +50,15 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="insights"
+        options={{
+          title: "Insights",
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="stats-chart-outline" color={color} size={size} focused={focused} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

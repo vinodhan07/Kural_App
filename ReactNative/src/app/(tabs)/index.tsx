@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
@@ -10,13 +10,7 @@ import {
   setAudioModeAsync,
   requestRecordingPermissionsAsync,
 } from "expo-audio";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  FadeInDown,
-  LinearTransition,
-} from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, FadeInDown } from "react-native-reanimated";
 
 import { transcribeAudio } from "@/services/transcriptionService";
 import { deleteNote, listNotes, saveNote, VoiceNote } from "@/services/noteStorage";
@@ -38,6 +32,7 @@ export default function Index() {
   const recorderState = useAudioRecorderState(recorder, 100);
 
   const buttonScale = useSharedValue(1);
+  const recordingStartedAt = useRef(0);
 
   const refreshNotes = useCallback(async () => {
     const stored = await listNotes();
@@ -77,17 +72,19 @@ export default function Index() {
     // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, not React state
     buttonScale.value = withSpring(0.9);
     setStatus("recording");
+    recordingStartedAt.current = Date.now();
 
     await recorder.prepareToRecordAsync();
     recorder.record();
   }
 
   async function stopRecording() {
+    if (status !== "recording") return;
+
     // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, not React state
     buttonScale.value = withSpring(1);
 
-    if (status !== "recording") return;
-
+    const durationMs = Date.now() - recordingStartedAt.current;
     await recorder.stop();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
@@ -102,9 +99,9 @@ export default function Index() {
       const [words, snippets] = await Promise.all([listWords(), listSnippets()]);
       const vocabularyPrompt = buildVocabularyPrompt(words);
       const rawText = await transcribeAudio(uri, vocabularyPrompt);
-      const text = expandText(rawText, snippets);
+      const { text, count: expansionsApplied } = expandText(rawText, snippets);
       if (text) {
-        const note = await saveNote(text);
+        const note = await saveNote(text, durationMs, expansionsApplied);
         setNotes((prev) => [note, ...prev]);
       }
     } catch (error) {
@@ -114,6 +111,14 @@ export default function Index() {
       Alert.alert("Transcription failed", message);
     } finally {
       setStatus("idle");
+    }
+  }
+
+  async function handleMicPress() {
+    if (status === "recording") {
+      await stopRecording();
+    } else if (status === "idle") {
+      await startRecording();
     }
   }
 
@@ -151,7 +156,6 @@ export default function Index() {
         renderItem={({ item, index }) => (
           <Animated.View
             entering={FadeInDown.duration(320).delay(Math.min(index, 4) * 40)}
-            layout={LinearTransition.duration(220)}
             style={styles.noteCard}
           >
             <Text style={styles.noteTimestamp}>{new Date(item.createdAt).toLocaleString()}</Text>
@@ -186,15 +190,14 @@ export default function Index() {
           <Pressable
             style={[styles.micButton, isRecording && styles.micButtonActive]}
             disabled={isBusy}
-            onPressIn={startRecording}
-            onPressOut={stopRecording}
+            onPress={handleMicPress}
           >
             {isBusy ? <ActivityIndicator color={colors.bg} /> : <View style={styles.micIcon} />}
           </Pressable>
         </Animated.View>
 
         <Text style={styles.hintText}>
-          {isRecording ? "Listening — release to transcribe" : isBusy ? "Transcribing…" : "Press and hold to talk"}
+          {isRecording ? "Tap to stop and save" : isBusy ? "Transcribing…" : "Tap to start speaking"}
         </Text>
       </View>
     </SafeAreaView>
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
   },
   listContent: {
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.lg,
     gap: spacing.sm,
   },
   placeholderText: {

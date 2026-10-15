@@ -46,12 +46,18 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Replaces any whole-word occurrence of a snippet trigger in `text` with its expansion. */
-export function expandText(text: string, snippets: Snippet[]): string {
-  if (snippets.length === 0 || !text) return text;
+/** Replaces whole-word occurrences of snippet triggers in `text`, reporting how many were applied. */
+export function expandText(text: string, snippets: Snippet[]): { text: string; count: number } {
+  if (snippets.length === 0 || !text) return { text, count: 0 };
 
-  return snippets.reduce((result, snippet) => {
+  let count = 0;
+  const expanded = snippets.reduce((result, snippet) => {
     const pattern = new RegExp(`\\b${escapeRegExp(snippet.trigger)}\\b`, "gi");
-    return result.replace(pattern, snippet.expansion);
+    return result.replace(pattern, () => {
+      count += 1;
+      return snippet.expansion;
+    });
   }, text);
+
+  return { text: expanded, count };
 }
