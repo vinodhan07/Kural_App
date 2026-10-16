@@ -1,30 +1,34 @@
-import { useEffect, useMemo, useState } from "react";
-import { View, Text, TextInput, FlatList, Pressable, StyleSheet, Modal, Alert } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Modal,
+  Alert,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeInDown, LinearTransition, ZoomIn } from "react-native-reanimated";
+import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
+import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 
 import { addSnippet, deleteSnippet, listSnippets, Snippet } from "@/services/snippetStorage";
+import { formatRelativeDate } from "@/utils/dateFormatter";
 import { colors, fonts, radii, spacing } from "@/theme";
 
-export default function Snippets() {
+export default function SnippetsScreen() {
   const [snippets, setSnippets] = useState<Snippet[]>([]);
-  const [search, setSearch] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
   const [trigger, setTrigger] = useState("");
   const [expansion, setExpansion] = useState("");
+  const [copiedId, setCopiedId] = useState<number | null>(null);
 
   useEffect(() => {
     listSnippets().then(setSnippets);
   }, []);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return snippets;
-    return snippets.filter(
-      (s) => s.trigger.toLowerCase().includes(q) || s.expansion.toLowerCase().includes(q)
-    );
-  }, [snippets, search]);
 
   async function handleAdd() {
     const t = trigger.trim();
@@ -36,6 +40,7 @@ export default function Snippets() {
       setTrigger("");
       setExpansion("");
       setModalVisible(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
       Alert.alert("Couldn't add snippet", error instanceof Error ? error.message : String(error));
     }
@@ -44,65 +49,128 @@ export default function Snippets() {
   async function handleDelete(id: number) {
     await deleteSnippet(id);
     setSnippets((prev) => prev.filter((s) => s.id !== id));
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  }
+
+  async function handleQuickCopy(item: Snippet) {
+    await Clipboard.setStringAsync(item.expansion);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopiedId(item.id);
+    setTimeout(() => {
+      setCopiedId((curr) => (curr === item.id ? null : curr));
+    }, 1800);
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>EXPANSIONS</Text>
-        <Text style={styles.title}>Snippets</Text>
-        <Text style={styles.subtitle}>Say a trigger word, get the full phrase expanded</Text>
-      </View>
-
-      <View style={styles.searchRow}>
-        <Ionicons name="search" size={16} color={colors.textTertiary} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search"
-          placeholderTextColor={colors.textTertiary}
-          value={search}
-          onChangeText={setSearch}
-        />
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.eyebrow}>QUICK EXPANSIONS</Text>
+            <Text style={styles.title}>Snippets</Text>
+          </View>
+          <Pressable
+            style={styles.addSnippetBtn}
+            onPress={() => setModalVisible(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Add new snippet"
+          >
+            <Ionicons name="add" size={18} color={colors.accent} />
+            <Text style={styles.addSnippetBtnText}>New Snippet</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.subtitle}>
+          Tap any snippet to copy it to clipboard instantly, or speak the trigger word to expand
+        </Text>
       </View>
 
       <FlatList
         style={styles.list}
         contentContainerStyle={styles.listContent}
-        data={filtered}
+        data={snippets}
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
-          <Text style={styles.placeholderText}>
-            No snippets yet. Add a trigger word and the text it should expand to.
-          </Text>
-        }
-        renderItem={({ item, index }) => (
-          <Animated.View
-            entering={FadeInDown.duration(280).delay(Math.min(index, 6) * 30)}
-            layout={LinearTransition.duration(200)}
-            style={styles.card}
-          >
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTrigger}>{item.trigger}</Text>
-              <Pressable onPress={() => handleDelete(item.id)} hitSlop={10}>
-                <Ionicons name="trash-outline" size={18} color={colors.danger} />
-              </Pressable>
-            </View>
-            <Text style={styles.cardExpansion} numberOfLines={2}>
-              {item.expansion}
+          <View style={styles.emptyContainer}>
+            <Ionicons name="flash-outline" size={36} color={colors.textTertiary} />
+            <Text style={styles.placeholderText}>
+              No snippets yet. Tap &quot;+ New Snippet&quot; to add your first trigger phrase.
             </Text>
-          </Animated.View>
-        )}
+          </View>
+        }
+        renderItem={({ item, index }) => {
+          const isCopied = copiedId === item.id;
+          return (
+            <Animated.View
+              entering={FadeInDown.duration(280).delay(Math.min(index, 6) * 30)}
+              style={styles.card}
+            >
+              <Pressable
+                onPress={() => handleQuickCopy(item)}
+                style={({ pressed }) => [
+                  styles.cardPressable,
+                  pressed && { opacity: 0.88 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Snippet trigger: ${item.trigger}. Tap to copy text.`}
+              >
+                <View style={styles.cardHeader}>
+                  <View style={styles.triggerBadge}>
+                    <Ionicons name="flash" size={12} color={colors.accent} style={{ marginRight: 4 }} />
+                    <Text style={styles.cardTrigger}>{item.trigger}</Text>
+                  </View>
+
+                  <View style={styles.cardRightActions}>
+                    {isCopied ? (
+                      <View style={styles.copiedBadge}>
+                        <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                        <Text style={styles.copiedText}>Copied!</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.copyPill}>
+                        <Ionicons name="copy-outline" size={12} color={colors.textSecondary} />
+                        <Text style={styles.copyPillText}>Tap to copy</Text>
+                      </View>
+                    )}
+
+                    <Pressable
+                      onPress={() => handleDelete(item.id)}
+                      hitSlop={10}
+                      style={styles.deleteBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Delete snippet"
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <Text style={styles.cardExpansion} numberOfLines={3}>
+                  {item.expansion}
+                </Text>
+
+                <View style={styles.snippetDateRow}>
+                  <Text style={styles.snippetDateText}>
+                    Added {formatRelativeDate(item.createdAt)}
+                  </Text>
+                </View>
+              </Pressable>
+            </Animated.View>
+          );
+        }}
       />
 
-      <Pressable style={styles.fab} onPress={() => setModalVisible(true)}>
-        <Ionicons name="add" size={28} color={colors.bg} />
-      </Pressable>
-
-      <Modal visible={modalVisible} transparent animationType="fade">
+      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalBackdrop}>
           <Animated.View entering={ZoomIn.duration(220)} style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add a snippet</Text>
-            <Text style={styles.modalLabel}>Trigger</Text>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add a snippet</Text>
+              <Pressable onPress={() => setModalVisible(false)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={styles.modalLabel}>Trigger phrase</Text>
             <TextInput
               style={styles.modalInput}
               placeholder="e.g. my email"
@@ -111,28 +179,31 @@ export default function Snippets() {
               onChangeText={setTrigger}
               autoFocus
             />
-            <Text style={[styles.modalLabel, { marginTop: 12 }]}>Expansion</Text>
+
+            <Text style={[styles.modalLabel, { marginTop: 12 }]}>Expanded text</Text>
             <TextInput
               style={[styles.modalInput, styles.modalInputMultiline]}
-              placeholder="e.g. vinovb21@gmail.com"
+              placeholder="e.g. user@example.com"
               placeholderTextColor={colors.textTertiary}
               value={expansion}
               onChangeText={setExpansion}
               multiline
+              textAlignVertical="top"
             />
+
             <View style={styles.modalActions}>
-              <Pressable
-                style={styles.modalButton}
-                onPress={() => {
-                  setModalVisible(false);
-                  setTrigger("");
-                  setExpansion("");
-                }}
-              >
-                <Text style={styles.modalButtonTextSecondary}>Cancel</Text>
+              <Pressable style={styles.modalBtnCancel} onPress={() => setModalVisible(false)}>
+                <Text style={styles.modalBtnTextCancel}>Cancel</Text>
               </Pressable>
-              <Pressable style={[styles.modalButton, styles.modalButtonPrimary]} onPress={handleAdd}>
-                <Text style={styles.modalButtonText}>Save</Text>
+              <Pressable
+                style={[
+                  styles.modalBtnSave,
+                  (!trigger.trim() || !expansion.trim()) && styles.modalBtnDisabled,
+                ]}
+                onPress={handleAdd}
+                disabled={!trigger.trim() || !expansion.trim()}
+              >
+                <Text style={styles.modalBtnTextSave}>Save Snippet</Text>
               </Pressable>
             </View>
           </Animated.View>
@@ -150,6 +221,12 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: spacing.md,
     paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   eyebrow: {
     fontFamily: fonts.mono,
@@ -159,7 +236,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 24,
+    fontSize: 28,
     color: colors.textPrimary,
     marginTop: 2,
   },
@@ -168,142 +245,205 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     marginTop: 4,
+    marginBottom: spacing.xs,
+    lineHeight: 18,
   },
-  searchRow: {
+  addSnippetBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.border,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    gap: 4,
   },
-  searchInput: {
-    flex: 1,
-    fontFamily: fonts.body,
+  addSnippetBtnText: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 12,
     color: colors.textPrimary,
-    fontSize: 14,
-    padding: 0,
   },
   list: {
     flex: 1,
-    marginTop: spacing.sm + 4,
+    marginTop: spacing.xs,
     marginHorizontal: spacing.lg,
   },
   listContent: {
-    paddingBottom: 100,
-    gap: spacing.sm + 2,
+    paddingBottom: spacing.xl,
+    gap: spacing.sm,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+  },
+  cardPressable: {
+    padding: spacing.md,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: spacing.xs + 2,
+  },
+  triggerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surfaceRaised,
+    paddingVertical: 3,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardTrigger: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.textPrimary,
+  },
+  cardRightActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  copyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surfaceRaised,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: radii.pill,
+    gap: 4,
+  },
+  copyPillText: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.textSecondary,
+  },
+  copiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.accent,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: radii.pill,
+    gap: 4,
+  },
+  copiedText: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+  deleteBtn: {
+    padding: 2,
+  },
+  cardExpansion: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  snippetDateRow: {
+    marginTop: spacing.xs + 2,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  snippetDateText: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.textTertiary,
+  },
+  emptyContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 60,
+    gap: spacing.sm,
   },
   placeholderText: {
     fontFamily: fonts.body,
     fontSize: 14,
     color: colors.textTertiary,
     textAlign: "center",
-    marginTop: 40,
     lineHeight: 20,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  cardTrigger: {
-    fontFamily: fonts.bodySemiBold,
-    color: colors.textPrimary,
-    fontSize: 15,
-  },
-  cardExpansion: {
-    fontFamily: fonts.body,
-    color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  fab: {
-    position: "absolute",
-    right: spacing.lg,
-    bottom: 28,
-    width: 56,
-    height: 56,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: colors.accent,
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    paddingHorizontal: spacing.lg,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    padding: spacing.lg - 4,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
   modalTitle: {
     fontFamily: fonts.display,
+    fontSize: 18,
     color: colors.textPrimary,
-    fontSize: 17,
-    marginBottom: 14,
   },
   modalLabel: {
     fontFamily: fonts.mono,
-    color: colors.textTertiary,
-    fontSize: 11,
+    fontSize: 10,
     letterSpacing: 1,
+    color: colors.textTertiary,
     marginBottom: 6,
   },
   modalInput: {
-    backgroundColor: colors.bg,
-    borderRadius: radii.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontFamily: fonts.body,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     color: colors.textPrimary,
-    fontSize: 15,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    padding: spacing.sm + 2,
   },
   modalInputMultiline: {
-    minHeight: 70,
-    textAlignVertical: "top",
+    minHeight: 80,
   },
   modalActions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 10,
-    marginTop: spacing.md + 2,
+    gap: spacing.sm,
+    marginTop: spacing.lg,
   },
-  modalButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: radii.sm,
+  modalBtnCancel: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: radii.md,
   },
-  modalButtonPrimary: {
-    backgroundColor: colors.accent,
-  },
-  modalButtonText: {
-    fontFamily: fonts.bodySemiBold,
-    color: colors.bg,
-  },
-  modalButtonTextSecondary: {
-    fontFamily: fonts.bodySemiBold,
+  modalBtnTextCancel: {
+    fontFamily: fonts.bodyMedium,
     color: colors.textSecondary,
+    fontSize: 13,
+  },
+  modalBtnSave: {
+    backgroundColor: colors.accent,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    borderRadius: radii.md,
+  },
+  modalBtnDisabled: {
+    opacity: 0.5,
+  },
+  modalBtnTextSave: {
+    fontFamily: fonts.bodyMedium,
+    color: "#FFFFFF",
+    fontSize: 13,
   },
 });

@@ -1,0 +1,389 @@
+import React, { useEffect } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  withSequence,
+  withSpring,
+  Easing,
+  FadeIn,
+  FadeOut,
+} from "react-native-reanimated";
+
+import { colors, fonts, radii, spacing } from "@/theme";
+
+interface FloatingDictationCapsuleProps {
+  isRecording: boolean;
+  isTranscribing: boolean;
+  recordingDurationSeconds: number;
+  onStartRecording: () => void;
+  onStopRecording: () => void;
+  onCancelRecording: () => void;
+  onOpenManualNote: () => void;
+}
+
+const WaveformBar: React.FC<{ delay: number; heightMultiplier: number }> = ({
+  delay,
+  heightMultiplier,
+}) => {
+  "use no memo";
+
+  const heightAnim = useSharedValue(6);
+
+  useEffect(() => {
+    heightAnim.value = withRepeat(
+      withSequence(
+        withTiming(4 * heightMultiplier, { duration: 150 + delay, easing: Easing.inOut(Easing.quad) }),
+        withTiming(20 * heightMultiplier, { duration: 250 + delay, easing: Easing.inOut(Easing.quad) }),
+        withTiming(8 * heightMultiplier, { duration: 180 + delay, easing: Easing.inOut(Easing.quad) }),
+        withTiming(24 * heightMultiplier, { duration: 220 + delay, easing: Easing.inOut(Easing.quad) }),
+        withTiming(6 * heightMultiplier, { duration: 200 + delay, easing: Easing.inOut(Easing.quad) })
+      ),
+      -1,
+      true
+    );
+  }, [delay, heightMultiplier, heightAnim]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: heightAnim.value,
+  }));
+
+  return <Animated.View style={[styles.waveformBar, animatedStyle]} />;
+};
+
+export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> = ({
+  isRecording,
+  isTranscribing,
+  recordingDurationSeconds,
+  onStartRecording,
+  onStopRecording,
+  onCancelRecording,
+  onOpenManualNote,
+}) => {
+  "use no memo";
+
+  const pulseAnim = useSharedValue(1);
+  const idleBreathAnim = useSharedValue(1);
+  const pressScale = useSharedValue(1);
+
+  useEffect(() => {
+    if (isRecording) {
+      pulseAnim.value = withRepeat(
+        withSequence(
+          withTiming(1.25, { duration: 600, easing: Easing.inOut(Easing.quad) }),
+          withTiming(0.85, { duration: 600, easing: Easing.inOut(Easing.quad) })
+        ),
+        -1,
+        true
+      );
+    } else {
+      pulseAnim.value = 1;
+    }
+  }, [isRecording, pulseAnim]);
+
+  useEffect(() => {
+    if (!isRecording && !isTranscribing) {
+      idleBreathAnim.value = withRepeat(
+        withSequence(
+          withTiming(1.05, { duration: 1300, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1.0, { duration: 1300, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      );
+    } else {
+      idleBreathAnim.value = 1;
+    }
+  }, [isRecording, isTranscribing, idleBreathAnim]);
+
+  const pulseDotStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulseAnim.value }],
+  }));
+
+  const idleMicStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: idleBreathAnim.value }],
+  }));
+
+  const capsulePressStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.value }],
+  }));
+
+  const handlePressIn = () => {
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value
+    pressScale.value = withSpring(0.95, { damping: 15, stiffness: 200 });
+  };
+
+  const handlePressOut = () => {
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value
+    pressScale.value = withSpring(1, { damping: 15, stiffness: 200 });
+  };
+
+  const formatTimer = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  };
+
+  return (
+    <View style={styles.floatingWrapper} pointerEvents="box-none">
+      {isTranscribing ? (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          style={[styles.capsule, styles.capsuleTranscribing]}
+        >
+          <ActivityIndicator size="small" color={colors.accent} style={{ marginRight: 10 }} />
+          <View>
+            <Text style={styles.transcribingTitle}>My Voice Flowing...</Text>
+            <Text style={styles.transcribingSub}>Transcribing & Auto-Categorizing</Text>
+          </View>
+        </Animated.View>
+      ) : isRecording ? (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          style={[styles.capsule, styles.capsuleRecording]}
+        >
+          {/* Cancel button */}
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={onCancelRecording}
+            activeOpacity={0.7}
+            accessibilityLabel="Cancel recording"
+          >
+            <Ionicons name="close" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          {/* Pulsing live dot */}
+          <View style={styles.pulseContainer}>
+            <Animated.View style={[styles.recordingDot, pulseDotStyle]} />
+          </View>
+
+          {/* Animated 5-bar live waveform */}
+          <View style={styles.waveformContainer}>
+            <WaveformBar delay={0} heightMultiplier={0.7} />
+            <WaveformBar delay={80} heightMultiplier={1.0} />
+            <WaveformBar delay={160} heightMultiplier={1.2} />
+            <WaveformBar delay={60} heightMultiplier={0.9} />
+            <WaveformBar delay={120} heightMultiplier={0.6} />
+          </View>
+
+          {/* Timer */}
+          <Text style={styles.timerText}>{formatTimer(recordingDurationSeconds)}</Text>
+
+          {/* Stop / Complete button */}
+          <TouchableOpacity
+            style={styles.stopButton}
+            onPress={onStopRecording}
+            activeOpacity={0.8}
+            accessibilityLabel="Finish recording"
+          >
+            <Ionicons name="checkmark" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </Animated.View>
+      ) : (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          style={styles.idleRow}
+        >
+          {/* Main Floating Mic Capsule with Perpetual Breathing & Spring Press */}
+          <Animated.View style={capsulePressStyle}>
+            <TouchableOpacity
+              style={[styles.capsule, styles.capsuleIdle]}
+              onPress={onStartRecording}
+              onPressIn={handlePressIn}
+              onPressOut={handlePressOut}
+              activeOpacity={0.9}
+              accessibilityLabel="Tap to speak"
+            >
+              <Animated.View style={[styles.micCircle, idleMicStyle]}>
+                <Ionicons name="mic" size={18} color="#FFFFFF" />
+              </Animated.View>
+              <View style={styles.idleTextContainer}>
+                <Text style={styles.idleMainText}>Tap to Flow</Text>
+                <Text style={styles.idleSubText}>Speak freely</Text>
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
+
+          {/* Companion Quick Note Button */}
+          <TouchableOpacity
+            style={styles.manualNoteBtn}
+            onPress={onOpenManualNote}
+            activeOpacity={0.8}
+            accessibilityLabel="Create quick note"
+          >
+            <Ionicons name="create-outline" size={20} color={colors.accent} />
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  floatingWrapper: {
+    position: "absolute",
+    bottom: Platform.OS === "ios" ? 24 : 18,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    zIndex: 999,
+  },
+  idleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  capsule: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000000",
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.45,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  capsuleIdle: {
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    minWidth: 172,
+  },
+  micCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accentGreen,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  idleTextContainer: {
+    justifyContent: "center",
+  },
+  idleMainText: {
+    fontFamily: fonts.display,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  idleSubText: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.textTertiary,
+  },
+  manualNoteBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000000",
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.45,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  capsuleRecording: {
+    borderColor: colors.accentGreen,
+    backgroundColor: colors.surfaceRaised,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    gap: spacing.sm,
+  },
+  cancelButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pulseContainer: {
+    width: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  recordingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accentGreen,
+  },
+  waveformContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 28,
+    paddingHorizontal: 4,
+  },
+  waveformBar: {
+    width: 3.5,
+    borderRadius: 2,
+    backgroundColor: colors.accentGreen,
+  },
+  timerText: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.textPrimary,
+    minWidth: 44,
+  },
+  stopButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accentGreen,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  capsuleTranscribing: {
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+  },
+  transcribingTitle: {
+    fontFamily: fonts.display,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  transcribingSub: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.accentGreen,
+    marginTop: 1,
+  },
+});

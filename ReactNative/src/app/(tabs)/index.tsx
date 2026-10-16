@@ -1,37 +1,65 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator, Alert } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  Alert,
+  Share,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect, router } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import {
   useAudioRecorder,
   useAudioRecorderState,
   RecordingPresets,
-  setAudioModeAsync,
   requestRecordingPermissionsAsync,
 } from "expo-audio";
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, FadeInDown } from "react-native-reanimated";
 
 import { transcribeAudio } from "@/services/transcriptionService";
-import { deleteNote, listNotes, saveNote, VoiceNote } from "@/services/noteStorage";
+import {
+  deleteNote,
+  listNotes,
+  saveNote,
+  updateNoteCategory,
+  updateNote,
+  VoiceNote,
+} from "@/services/noteStorage";
+import { persistAudioFile } from "@/services/audioStorage";
+import { setRecordingAudioModeAsync } from "@/services/audioMode";
+import { DEFAULT_CATEGORY, NoteCategory, CATEGORIES } from "@/constants/categories";
 import { listWords, buildVocabularyPrompt } from "@/services/dictionaryStorage";
 import { listSnippets, expandText } from "@/services/snippetStorage";
+import { categorizeText } from "@/services/categorizer";
+import { computeInsights, Insights } from "@/services/insightsStorage";
 import { colors, fonts, radii, spacing } from "@/theme";
-import VoiceWaveform from "@/components/VoiceWaveform";
+import { FloatingDictationCapsule } from "@/components/FloatingDictationCapsule";
+import { HeroMetricsCard } from "@/components/HeroMetricsCard";
+import { AnimatedNoteCard } from "@/components/AnimatedNoteCard";
+import { ManualNoteModal } from "@/components/ManualNoteModal";
+import CategoryPickerModal from "@/components/CategoryPickerModal";
+import { formatDateGroup } from "@/utils/dateFormatter";
 
 type Status = "idle" | "recording" | "transcribing";
 
-export default function Index() {
+export default function HomeScreen() {
   "use no memo";
 
   const [status, setStatus] = useState<Status>("idle");
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const [hasPermission, setHasPermission] = useState(false);
+  const [activePlayingNoteId, setActivePlayingNoteId] = useState<number | null>(null);
+  const [categoryPickerNote, setCategoryPickerNote] = useState<VoiceNote | null>(null);
+  const [manualModalVisible, setManualModalVisible] = useState(false);
+  const [noteToEdit, setNoteToEdit] = useState<VoiceNote | null>(null);
+  const [insights, setInsights] = useState<Insights | null>(null);
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 100);
-
-  const buttonScale = useSharedValue(1);
   const recordingStartedAt = useRef(0);
 
   const refreshNotes = useCallback(async () => {
@@ -39,21 +67,31 @@ export default function Index() {
     setNotes(stored);
   }, []);
 
+  const refreshInsights = useCallback(async () => {
+    try {
+      const data = await computeInsights(70);
+      setInsights(data);
+    } catch (e) {
+      console.warn("Failed to compute insights:", e);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshNotes();
+      refreshInsights();
+    }, [refreshNotes, refreshInsights])
+  );
+
   useEffect(() => {
     (async () => {
       const { granted } = await requestRecordingPermissionsAsync();
       setHasPermission(granted);
-      await setAudioModeAsync({
-        playsInSilentMode: true,
-        allowsRecording: true,
-      });
+      await setRecordingAudioModeAsync();
       await refreshNotes();
+      await refreshInsights();
     })();
-  }, [refreshNotes]);
-
-  const buttonStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: buttonScale.value }],
-  }));
+  }, [refreshNotes, refreshInsights]);
 
   async function startRecording() {
     if (!hasPermission) {
@@ -68,9 +106,12 @@ export default function Index() {
       }
     }
 
+    if (activePlayingNoteId !== null) {
+      setActivePlayingNoteId(null);
+    }
+    await setRecordingAudioModeAsync();
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, not React state
-    buttonScale.value = withSpring(0.9);
     setStatus("recording");
     recordingStartedAt.current = Date.now();
 
@@ -78,11 +119,19 @@ export default function Index() {
     recorder.record();
   }
 
+  async function cancelRecording() {
+    if (status !== "recording") return;
+    try {
+      await recorder.stop();
+    } catch {
+      // ignore
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    setStatus("idle");
+  }
+
   async function stopRecording() {
     if (status !== "recording") return;
-
-    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value, not React state
-    buttonScale.value = withSpring(1);
 
     const durationMs = Date.now() - recordingStartedAt.current;
     await recorder.stop();
@@ -100,9 +149,21 @@ export default function Index() {
       const vocabularyPrompt = buildVocabularyPrompt(words);
       const rawText = await transcribeAudio(uri, vocabularyPrompt);
       const { text, count: expansionsApplied } = expandText(rawText, snippets);
+
       if (text) {
-        const note = await saveNote(text, durationMs, expansionsApplied);
+        const persistedAudioUri = await persistAudioFile(uri);
+        const targetCategory = categorizeText(text);
+
+        const note = await saveNote({
+          text,
+          durationMs,
+          expansionsApplied,
+          audioUri: persistedAudioUri,
+          category: targetCategory,
+        });
+
         setNotes((prev) => [note, ...prev]);
+        await refreshInsights();
       }
     } catch (error) {
       console.error("Voice note failed:", error);
@@ -114,92 +175,294 @@ export default function Index() {
     }
   }
 
-  async function handleMicPress() {
-    if (status === "recording") {
-      await stopRecording();
-    } else if (status === "idle") {
-      await startRecording();
-    }
-  }
-
   async function copyNote(text: string) {
     await Clipboard.setStringAsync(text);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
+  async function shareNote(text: string) {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      await Share.share({
+        message: text,
+        title: "Voice Note",
+      });
+    } catch (error) {
+      console.warn("Share failed:", error);
+    }
+  }
+
   async function removeNote(id: number) {
+    if (activePlayingNoteId === id) {
+      setActivePlayingNoteId(null);
+    }
     await deleteNote(id);
     setNotes((prev) => prev.filter((note) => note.id !== id));
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await refreshInsights();
+  }
+
+  async function handleAssignCategory(category: NoteCategory) {
+    if (!categoryPickerNote) return;
+    const noteId = categoryPickerNote.id;
+    await updateNoteCategory(noteId, category);
+    setNotes((prev) =>
+      prev.map((n) => (n.id === noteId ? { ...n, category } : n))
+    );
+    setCategoryPickerNote(null);
+  }
+
+  async function handleSaveManualNote(text: string, category: NoteCategory, id?: number) {
+    if (id !== undefined) {
+      await updateNote(id, { text, category });
+      setNotes((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, text, category } : n))
+      );
+    } else {
+      const newNote = await saveNote({
+        text,
+        category,
+        durationMs: 0,
+        expansionsApplied: 0,
+      });
+      setNotes((prev) => [newNote, ...prev]);
+    }
+    await refreshInsights();
   }
 
   const isRecording = status === "recording";
-  const isBusy = status === "transcribing";
-  const durationSeconds = Math.floor((recorderState.durationMillis ?? 0) / 1000);
-  const mm = String(Math.floor(durationSeconds / 60)).padStart(2, "0");
-  const ss = String(durationSeconds % 60).padStart(2, "0");
+  const isTranscribing = status === "transcribing";
+  const recordingDurationSeconds = Math.floor((recorderState.durationMillis ?? 0) / 1000);
+
+  const [todayHeader] = useState(() => formatDateGroup(Date.now()));
+  const [selectedCategory, setSelectedCategory] = useState<"All" | NoteCategory>("All");
+
+  // Filtered voice notes
+  const filteredNotes = useMemo(() => {
+    if (selectedCategory === "All") return notes.slice(0, 15);
+    return notes.filter((n) => n.category === selectedCategory).slice(0, 15);
+  }, [notes, selectedCategory]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>MY VOICE</Text>
-        <Text style={styles.title}>Speak it. See it.</Text>
-      </View>
-
-      <FlatList
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        data={notes}
-        keyExtractor={(item) => String(item.id)}
-        ListEmptyComponent={
-          <Text style={styles.placeholderText}>Your transcribed notes will appear here.</Text>
-        }
-        renderItem={({ item, index }) => (
-          <Animated.View
-            entering={FadeInDown.duration(320).delay(Math.min(index, 4) * 40)}
-            style={styles.noteCard}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Top App Bar: Hamburger on Left, My Voice in Center, New Note on Right */}
+        <View style={styles.topBar}>
+          <Pressable
+            hitSlop={8}
+            onPress={() => router.push("/(tabs)/history")}
+            accessibilityRole="button"
+            accessibilityLabel="Open Menu"
+            style={styles.iconBtn}
           >
-            <Text style={styles.noteTimestamp}>{new Date(item.createdAt).toLocaleString()}</Text>
-            <Text style={styles.noteText}>{item.text}</Text>
-            <View style={styles.noteActions}>
-              <Pressable onPress={() => copyNote(item.text)}>
-                <Text style={styles.noteActionText}>Copy</Text>
-              </Pressable>
-              <Pressable onPress={() => removeNote(item.id)}>
-                <Text style={styles.noteActionTextDanger}>Delete</Text>
-              </Pressable>
-            </View>
-          </Animated.View>
-        )}
-      />
+            <Ionicons name="menu" size={24} color={colors.textPrimary} />
+          </Pressable>
 
-      <View style={styles.micArea}>
-        <View style={styles.trackerSlot}>
-          {status !== "idle" ? (
-            <>
-              <VoiceWaveform active={isRecording} color={colors.accent} barCount={13} height={44} />
-              <Text style={styles.durationText}>
-                {isRecording ? `${mm}:${ss}` : "transcribing"}
-              </Text>
-            </>
-          ) : (
-            <VoiceWaveform active={false} color={colors.textTertiary} barCount={13} height={44} />
-          )}
+          <View style={styles.brandTitleRow}>
+            <View style={styles.brandLogoWave}>
+              <View style={[styles.brandBar, { height: 10 }]} />
+              <View style={[styles.brandBar, { height: 20 }]} />
+              <View style={[styles.brandBar, { height: 14 }]} />
+              <View style={[styles.brandBar, { height: 22 }]} />
+              <View style={[styles.brandBar, { height: 12 }]} />
+            </View>
+            <Text style={styles.brandTitle}>My Voice</Text>
+          </View>
+
+          <Pressable
+            hitSlop={8}
+            onPress={() => {
+              setNoteToEdit(null);
+              setManualModalVisible(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="New Note"
+            style={styles.iconBtn}
+          >
+            <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
+          </Pressable>
         </View>
 
-        <Animated.View style={buttonStyle}>
-          <Pressable
-            style={[styles.micButton, isRecording && styles.micButtonActive]}
-            disabled={isBusy}
-            onPress={handleMicPress}
-          >
-            {isBusy ? <ActivityIndicator color={colors.bg} /> : <View style={styles.micIcon} />}
-          </Pressable>
-        </Animated.View>
+        {/* Swipable Hero Metric Container (Words Spoken, Time Saved, Weeks, WPM) */}
+        <HeroMetricsCard
+          totalWords={insights?.totalWords ?? 0}
+          timeSavedMinutes={Math.max(
+            0,
+            Math.round(
+              (insights?.totalWords ?? 0) / 40 - (insights?.totalSpeakingMs ?? 0) / 60000
+            )
+          )}
+          activeWeeksCount={insights?.activeWeeksCount ?? 1}
+          currentStreak={insights?.currentStreak ?? 0}
+          wpm={insights?.wpm ?? null}
+        />
 
-        <Text style={styles.hintText}>
-          {isRecording ? "Tap to stop and save" : isBusy ? "Transcribing…" : "Tap to start speaking"}
-        </Text>
-      </View>
+        {/* Category Filter Chips Bar */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterBar}
+        >
+          <Pressable
+            style={[
+              styles.filterChip,
+              selectedCategory === "All" && styles.filterChipActive,
+            ]}
+            onPress={() => setSelectedCategory("All")}
+            hitSlop={4}
+          >
+            <Ionicons
+              name="sparkles"
+              size={13}
+              color={selectedCategory === "All" ? "#FFFFFF" : colors.heroGreen}
+            />
+            <Text
+              style={[
+                styles.filterChipText,
+                selectedCategory === "All" && styles.filterChipTextActive,
+              ]}
+            >
+              All ({notes.length})
+            </Text>
+          </Pressable>
+
+          {CATEGORIES.map((cat) => {
+            const isActive = selectedCategory === cat.id;
+            const catCount = notes.filter((n) => n.category === cat.id).length;
+            return (
+              <Pressable
+                key={cat.id}
+                style={[
+                  styles.filterChip,
+                  isActive && styles.filterChipActive,
+                ]}
+                onPress={() => setSelectedCategory(cat.id)}
+                hitSlop={4}
+              >
+                <Ionicons
+                  name={cat.icon}
+                  size={13}
+                  color={isActive ? "#FFFFFF" : cat.color}
+                />
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    isActive && styles.filterChipTextActive,
+                  ]}
+                >
+                  {cat.label} {catCount > 0 ? `(${catCount})` : ""}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Voice Stream Section Header */}
+        <View style={styles.streamHeaderRow}>
+          <View>
+            <View style={styles.streamTitleRow}>
+              <View style={styles.liveDot} />
+              <Text style={styles.streamTitle}>Voice Stream</Text>
+            </View>
+            <Text style={styles.streamSubtitle}>Today · {todayHeader}</Text>
+          </View>
+
+          <View style={styles.streamHeaderRight}>
+            <View style={styles.countBadge}>
+              <Text style={styles.countBadgeText}>{filteredNotes.length} notes</Text>
+            </View>
+            <Pressable
+              onPress={() => router.push("/(tabs)/history")}
+              hitSlop={8}
+              style={styles.viewAllBtn}
+            >
+              <Text style={styles.viewAllText}>All Notes</Text>
+              <Ionicons name="arrow-forward" size={12} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Notes Stream */}
+        <View style={styles.notesContainer}>
+          {filteredNotes.length === 0 ? (
+            <View style={styles.emptyRecentBox}>
+              <Ionicons name="mic-outline" size={34} color={colors.heroGreen} />
+              <Text style={styles.emptyRecentTitle}>
+                {selectedCategory === "All" ? "Ready to dictate" : `No ${selectedCategory} notes`}
+              </Text>
+              <Text style={styles.emptyRecentText}>
+                {selectedCategory === "All"
+                  ? "Tap the microphone below to start speaking freely. Your thoughts will appear right here."
+                  : `Tap the microphone to dictate a note and tag it as ${selectedCategory}.`}
+              </Text>
+              {selectedCategory !== "All" && (
+                <Pressable
+                  style={styles.resetFilterBtn}
+                  onPress={() => setSelectedCategory("All")}
+                >
+                  <Text style={styles.resetFilterText}>Show all notes</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            filteredNotes.map((item, index) => (
+              <AnimatedNoteCard
+                key={item.id}
+                note={item}
+                index={index}
+                isPlaying={activePlayingNoteId === item.id}
+                onPlay={() => setActivePlayingNoteId(item.id)}
+                onPause={() => {
+                  if (activePlayingNoteId === item.id) {
+                    setActivePlayingNoteId(null);
+                  }
+                }}
+                onCategoryPress={() => setCategoryPickerNote(item)}
+                onEdit={() => {
+                  setNoteToEdit(item);
+                  setManualModalVisible(true);
+                }}
+                onShare={() => shareNote(item.text)}
+                onCopy={() => copyNote(item.text)}
+                onDelete={() => removeNote(item.id)}
+              />
+            ))
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Floating Dictation Capsule */}
+      <FloatingDictationCapsule
+        isRecording={isRecording}
+        isTranscribing={isTranscribing}
+        recordingDurationSeconds={recordingDurationSeconds}
+        onStartRecording={startRecording}
+        onStopRecording={stopRecording}
+        onCancelRecording={cancelRecording}
+        onOpenManualNote={() => {
+          setNoteToEdit(null);
+          setManualModalVisible(true);
+        }}
+      />
+
+      {/* Category Reassignment Modal */}
+      <CategoryPickerModal
+        visible={categoryPickerNote !== null}
+        currentCategory={categoryPickerNote?.category ?? DEFAULT_CATEGORY}
+        onClose={() => setCategoryPickerNote(null)}
+        onSelect={handleAssignCategory}
+      />
+
+      {/* Manual Quick Note & Text Edit Modal */}
+      <ManualNoteModal
+        visible={manualModalVisible}
+        editingNote={noteToEdit}
+        onClose={() => {
+          setManualModalVisible(false);
+          setNoteToEdit(null);
+        }}
+        onSave={handleSaveManualNote}
+      />
     </SafeAreaView>
   );
 }
@@ -209,115 +472,177 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  header: {
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+  scrollContent: {
+    paddingBottom: 110, // Generous padding so floating capsule never obscures notes
   },
-  eyebrow: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: colors.accent,
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
   },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 30,
-    color: colors.textPrimary,
-    marginTop: 4,
-  },
-  list: {
-    flex: 1,
-    marginTop: spacing.lg,
-    marginHorizontal: spacing.lg,
-  },
-  listContent: {
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  placeholderText: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: colors.textTertiary,
-    textAlign: "center",
-    marginTop: 40,
-  },
-  noteCard: {
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  noteTimestamp: {
+  brandTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  brandLogoWave: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2.5,
+  },
+  brandBar: {
+    width: 3,
+    backgroundColor: colors.textPrimary,
+    borderRadius: 1.5,
+  },
+  brandTitle: {
+    fontFamily: fonts.display,
+    fontSize: 21,
+    color: colors.textPrimary,
+    letterSpacing: -0.4,
+  },
+  filterBar: {
+    paddingHorizontal: 20,
+    gap: 8,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: colors.textPrimary,
+    borderColor: colors.textPrimary,
+  },
+  filterChipText: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  filterChipTextActive: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
+  streamHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  streamTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.heroGreen,
+  },
+  streamTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    color: colors.textPrimary,
+    letterSpacing: -0.3,
+  },
+  streamSubtitle: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.textTertiary,
+    marginTop: 2,
+  },
+  streamHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  countBadge: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  countBadgeText: {
     fontFamily: fonts.mono,
     fontSize: 11,
-    color: colors.textTertiary,
-    marginBottom: 6,
+    color: colors.textSecondary,
   },
-  noteText: {
-    fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight: 23,
-    color: colors.textPrimary,
-  },
-  noteActions: {
+  viewAllBtn: {
     flexDirection: "row",
-    gap: spacing.md,
-    marginTop: spacing.sm,
-  },
-  noteActionText: {
-    fontFamily: fonts.bodySemiBold,
-    color: colors.accent,
-    fontSize: 13,
-  },
-  noteActionTextDanger: {
-    fontFamily: fonts.bodySemiBold,
-    color: colors.danger,
-    fontSize: 13,
-  },
-  micArea: {
     alignItems: "center",
-    paddingVertical: spacing.lg,
-    paddingBottom: 40,
+    gap: 4,
   },
-  trackerSlot: {
-    height: 70,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.md,
-  },
-  durationText: {
-    fontFamily: fonts.mono,
-    color: colors.textSecondary,
+  viewAllText: {
+    fontFamily: fonts.bodyMedium,
     fontSize: 12,
-    marginTop: 8,
+    color: colors.textSecondary,
   },
-  micButton: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.accent,
+  notesContainer: {
+    paddingHorizontal: 20,
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  emptyRecentBox: {
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: colors.accent,
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.xs,
+    marginVertical: spacing.sm,
   },
-  micButtonActive: {
-    backgroundColor: colors.danger,
-    shadowColor: colors.danger,
+  emptyRecentTitle: {
+    fontFamily: fonts.displayMedium,
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginTop: 4,
   },
-  micIcon: {
-    width: 22,
-    height: 32,
-    borderRadius: 11,
-    backgroundColor: colors.bg,
-  },
-  hintText: {
+  emptyRecentText: {
     fontFamily: fonts.body,
-    marginTop: spacing.md,
-    color: colors.textSecondary,
     fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: "center",
+    lineHeight: 18,
+  },
+  resetFilterBtn: {
+    marginTop: spacing.xs,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceRaised,
+  },
+  resetFilterText: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 12,
+    color: colors.heroGreen,
   },
 });

@@ -1,0 +1,179 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+  useWindowDimensions,
+} from "react-native";
+
+import { colors, fonts, spacing } from "@/theme";
+
+interface HeroMetricsCardProps {
+  totalWords: number;
+  timeSavedMinutes: number;
+  activeWeeksCount: number;
+  currentStreak: number;
+  wpm: number | null;
+}
+
+export const HeroMetricsCard: React.FC<HeroMetricsCardProps> = ({
+  totalWords,
+  timeSavedMinutes,
+  activeWeeksCount,
+  currentStreak,
+  wpm,
+}) => {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+
+  const slideWidth = windowWidth;
+  const cardWidth = windowWidth - 40;
+
+  const drSeussBooks = Math.max(1, Math.round(totalWords / 1500));
+  const currentWpm = wpm ?? 145;
+  const speedRatio = (currentWpm / 40).toFixed(1);
+
+  const slides = [
+    {
+      value: `${totalWords.toLocaleString()} words`,
+      label: "spoken so far",
+      subtext: `You've written ${drSeussBooks} Dr. Seuss book${drSeussBooks > 1 ? "s" : ""}!`,
+    },
+    {
+      value: `${timeSavedMinutes} mins saved`,
+      label: "productive time saved",
+      subtext: `Speaking is ${speedRatio}x faster than typing on your phone!`,
+    },
+    {
+      value: `${Math.max(1, activeWeeksCount)} weeks`,
+      label: "consistent dictation",
+      subtext: `Active ${currentStreak}-day streak — habit forming!`,
+    },
+    {
+      value: `${currentWpm} WPM`,
+      label: "speaking velocity",
+      subtext: "Top 2% of My Voice speakers — speaking at the speed of thought!",
+    },
+  ];
+
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const slideIndex = Math.round(offsetX / slideWidth);
+    if (slideIndex !== activeSlide && slideIndex >= 0 && slideIndex < slides.length) {
+      setActiveSlide(slideIndex);
+    }
+  };
+
+  return (
+    <View style={styles.wrapper}>
+      {/* Horizontal Swipable Container */}
+      <ScrollView
+        horizontal
+        pagingEnabled
+        decelerationRate="fast"
+        snapToInterval={slideWidth}
+        snapToAlignment="center"
+        showsHorizontalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+      >
+        {slides.map((slide, idx) => (
+          <View key={idx} style={[styles.slideContainer, { width: slideWidth }]}>
+            <View style={[styles.card, { width: cardWidth }]}>
+              <Text style={styles.heroNumber} numberOfLines={1} adjustsFontSizeToFit>
+                {slide.value}
+              </Text>
+              <Text style={styles.heroLabel}>{slide.label}</Text>
+              <Text style={styles.heroSubtext}>{slide.subtext}</Text>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      {/* 4 Minimalist Pagination Dots */}
+      <View style={styles.paginationRow}>
+        {slides.map((_, idx) => (
+          <View
+            key={idx}
+            style={[
+              styles.dot,
+              activeSlide === idx ? styles.dotActive : styles.dotInactive,
+            ]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  wrapper: {
+    marginVertical: spacing.sm,
+  },
+  slideContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    paddingVertical: 36,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 185,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: "rgba(0, 0, 0, 0.04)",
+  },
+  heroNumber: {
+    fontFamily: fonts.editorial,
+    fontSize: 44,
+    lineHeight: 50,
+    color: colors.heroGreen,
+    letterSpacing: -0.5,
+    textAlign: "center",
+  },
+  heroLabel: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginTop: 8,
+    textAlign: "center",
+  },
+  heroSubtext: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 15,
+    color: colors.textSecondary,
+    marginTop: 6,
+    textAlign: "center",
+  },
+  paginationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 14,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  dotActive: {
+    backgroundColor: "#1F2937",
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  dotInactive: {
+    backgroundColor: "#D1D5DB",
+  },
+});

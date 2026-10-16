@@ -33,11 +33,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="dictionary"
+        name="history"
         options={{
-          title: "Dictionary",
+          title: "Notes",
           tabBarIcon: ({ color, size, focused }) => (
-            <AnimatedTabIcon name="book-outline" color={color} size={size} focused={focused} />
+            <AnimatedTabIcon name="journal-outline" color={color} size={size} focused={focused} />
           ),
         }}
       />
@@ -46,17 +46,20 @@ export default function TabsLayout() {
         options={{
           title: "Snippets",
           tabBarIcon: ({ color, size, focused }) => (
-            <AnimatedTabIcon name="cut-outline" color={color} size={size} focused={focused} />
+            <AnimatedTabIcon name="flash-outline" color={color} size={size} focused={focused} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="dictionary"
+        options={{
+          href: null,
         }}
       />
       <Tabs.Screen
         name="insights"
         options={{
-          title: "Insights",
-          tabBarIcon: ({ color, size, focused }) => (
-            <AnimatedTabIcon name="stats-chart-outline" color={color} size={size} focused={focused} />
-          ),
+          href: null,
         }}
       />
     </Tabs>

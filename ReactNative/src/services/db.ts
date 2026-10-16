@@ -38,6 +38,12 @@ export function getDb() {
       `);
       await addColumnIfMissing(db, "notes", "duration_ms", "INTEGER NOT NULL DEFAULT 0");
       await addColumnIfMissing(db, "notes", "expansions_applied", "INTEGER NOT NULL DEFAULT 0");
+      await addColumnIfMissing(db, "notes", "audio_uri", "TEXT DEFAULT NULL");
+      await addColumnIfMissing(db, "notes", "category", "TEXT NOT NULL DEFAULT 'General'");
+      await db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_notes_category ON notes(category);
+        CREATE INDEX IF NOT EXISTS idx_notes_created_at ON notes(created_at DESC);
+      `);
       return db;
     });
   }
