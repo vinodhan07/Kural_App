@@ -40,8 +40,13 @@ export function getDb() {
       await addColumnIfMissing(db, "notes", "expansions_applied", "INTEGER NOT NULL DEFAULT 0");
       await addColumnIfMissing(db, "notes", "audio_uri", "TEXT DEFAULT NULL");
       await addColumnIfMissing(db, "notes", "category", "TEXT NOT NULL DEFAULT 'General'");
+      await addColumnIfMissing(db, "notes", "mode", "TEXT NOT NULL DEFAULT 'quick_clean'");
+      await addColumnIfMissing(db, "notes", "summary", "TEXT DEFAULT NULL");
+      await addColumnIfMissing(db, "notes", "action_items", "TEXT NOT NULL DEFAULT '[]'");
+      await addColumnIfMissing(db, "notes", "key_points", "TEXT NOT NULL DEFAULT '[]'");
       await db.execAsync(`
         CREATE INDEX IF NOT EXISTS idx_notes_category ON notes(category);
+        CREATE INDEX IF NOT EXISTS idx_notes_mode ON notes(mode);
         CREATE INDEX IF NOT EXISTS idx_notes_created_at ON notes(created_at DESC);
       `);
       return db;

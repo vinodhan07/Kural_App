@@ -21,17 +21,6 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
     ],
   },
   {
-    category: "Ideas",
-    weight: 2,
-    patterns: [
-      /\b(idea|ideas|concept|concepts)\b/i,
-      /\b(brainstorm|what if|innovate|innovation)\b/i,
-      /\b(feature|feature idea|prototype|vision)\b/i,
-      /\b(startup|hypothesis|thought of|imagine)\b/i,
-      /\b(opportunity|angle|new approach|experiment)\b/i,
-    ],
-  },
-  {
     category: "Work",
     weight: 1.5,
     patterns: [
@@ -41,6 +30,7 @@ const CATEGORY_RULES: readonly CategoryRule[] = [
       /\b(report|presentation|deck|contract|agreement)\b/i,
       /\b(team|sync|standup|roadmap|stakeholder)\b/i,
       /\b(manager|colleague|coworker|office)\b/i,
+      /\b(idea|concept|brainstorm|feature|vision|prototype|startup)\b/i,
     ],
   },
   {
@@ -71,7 +61,6 @@ export function categorizeText(text: string): NoteCategory {
 
   const scores: Record<NoteCategory, number> = {
     General: 0,
-    Ideas: 0,
     Work: 0,
     Tasks: 0,
     Personal: 0,
@@ -89,7 +78,7 @@ export function categorizeText(text: string): NoteCategory {
   let topCategory: NoteCategory = DEFAULT_CATEGORY;
   let highestScore = 0;
 
-  for (const category of ["Tasks", "Ideas", "Work", "Personal"] as const) {
+  for (const category of ["Tasks", "Work", "Personal"] as const) {
     if (scores[category] > highestScore) {
       highestScore = scores[category];
       topCategory = category;

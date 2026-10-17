@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
   },
   listContent: {
-    paddingBottom: spacing.xl,
+    paddingBottom: 110,
     gap: spacing.sm,
   },
   card: {

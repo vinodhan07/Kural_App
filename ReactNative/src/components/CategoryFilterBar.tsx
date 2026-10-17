@@ -59,7 +59,7 @@ export default function CategoryFilterBar({
               <Ionicons
                 name={item.icon}
                 size={14}
-                color={isSelected ? colors.bg : colors.textSecondary}
+                color={isSelected ? "#FFFFFF" : colors.textSecondary}
               />
               <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
                 {item.label}
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   scrollContent: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 20,
     gap: spacing.sm,
   },
   pill: {
@@ -99,8 +99,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pillActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.heroOrange,
+    borderColor: colors.heroOrange,
+    shadowColor: colors.heroOrange,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
   },
   pillText: {
     fontFamily: fonts.bodyMedium,
@@ -108,7 +113,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   pillTextActive: {
-    color: colors.bg,
+    color: "#FFFFFF",
     fontFamily: fonts.bodySemiBold,
   },
   badge: {
@@ -121,7 +126,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeActive: {
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    backgroundColor: "rgba(255, 255, 255, 0.25)",
   },
   badgeText: {
     fontFamily: fonts.mono,
@@ -129,6 +134,6 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
   },
   badgeTextActive: {
-    color: colors.bg,
+    color: "#FFFFFF",
   },
 });

@@ -61,16 +61,28 @@ export function formatDateGroup(timestamp: number): string {
 
 export function formatTimeShort(timestamp: number): string {
   const noteDate = new Date(timestamp);
+  const now = new Date();
+  const isToday =
+    noteDate.getDate() === now.getDate() &&
+    noteDate.getMonth() === now.getMonth() &&
+    noteDate.getFullYear() === now.getFullYear();
+
+  const time = noteDate
+    .toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .toLowerCase();
+
+  if (isToday) {
+    return time;
+  }
+
   const monthDay = noteDate.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
   });
-  const time = noteDate.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).toLowerCase();
-
   return `${monthDay}, ${time}`;
 }
 

@@ -20,13 +20,18 @@ import {
   requestRecordingPermissionsAsync,
 } from "expo-audio";
 
-import { transcribeAudio } from "@/services/transcriptionService";
+import {
+  processVoiceWithAgent,
+  transformNoteMode,
+  SessionMode,
+} from "@/services/transcriptionService";
 import {
   deleteNote,
   listNotes,
   saveNote,
   updateNoteCategory,
   updateNote,
+  toggleActionItem,
   VoiceNote,
 } from "@/services/noteStorage";
 import { persistAudioFile } from "@/services/audioStorage";
@@ -34,7 +39,6 @@ import { setRecordingAudioModeAsync } from "@/services/audioMode";
 import { DEFAULT_CATEGORY, NoteCategory, CATEGORIES } from "@/constants/categories";
 import { listWords, buildVocabularyPrompt } from "@/services/dictionaryStorage";
 import { listSnippets, expandText } from "@/services/snippetStorage";
-import { categorizeText } from "@/services/categorizer";
 import { computeInsights, Insights } from "@/services/insightsStorage";
 import { colors, fonts, radii, spacing } from "@/theme";
 import { FloatingDictationCapsule } from "@/components/FloatingDictationCapsule";
@@ -42,6 +46,7 @@ import { HeroMetricsCard } from "@/components/HeroMetricsCard";
 import { AnimatedNoteCard } from "@/components/AnimatedNoteCard";
 import { ManualNoteModal } from "@/components/ManualNoteModal";
 import CategoryPickerModal from "@/components/CategoryPickerModal";
+import ModePickerModal from "@/components/ModePickerModal";
 import { formatDateGroup } from "@/utils/dateFormatter";
 
 type Status = "idle" | "recording" | "transcribing";
@@ -54,6 +59,8 @@ export default function HomeScreen() {
   const [hasPermission, setHasPermission] = useState(false);
   const [activePlayingNoteId, setActivePlayingNoteId] = useState<number | null>(null);
   const [categoryPickerNote, setCategoryPickerNote] = useState<VoiceNote | null>(null);
+  const [modePickerNote, setModePickerNote] = useState<VoiceNote | null>(null);
+  const [isTransforming, setIsTransforming] = useState(false);
   const [manualModalVisible, setManualModalVisible] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<VoiceNote | null>(null);
   const [insights, setInsights] = useState<Insights | null>(null);
@@ -80,6 +87,10 @@ export default function HomeScreen() {
     useCallback(() => {
       refreshNotes();
       refreshInsights();
+      return () => {
+        // Auto-pause playing audio when user leaves Home tab to avoid background bleed
+        setActivePlayingNoteId(null);
+      };
     }, [refreshNotes, refreshInsights])
   );
 
@@ -133,7 +144,7 @@ export default function HomeScreen() {
   async function stopRecording() {
     if (status !== "recording") return;
 
-    const durationMs = Date.now() - recordingStartedAt.current;
+    const durationMs = recorderState.durationMillis ?? 0;
     await recorder.stop();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
@@ -147,19 +158,22 @@ export default function HomeScreen() {
     try {
       const [words, snippets] = await Promise.all([listWords(), listSnippets()]);
       const vocabularyPrompt = buildVocabularyPrompt(words);
-      const rawText = await transcribeAudio(uri, vocabularyPrompt);
-      const { text, count: expansionsApplied } = expandText(rawText, snippets);
+      const agentResult = await processVoiceWithAgent(uri, sessionMode, vocabularyPrompt);
+      const { text, count: expansionsApplied } = expandText(agentResult.cleanedText, snippets);
 
       if (text) {
         const persistedAudioUri = await persistAudioFile(uri);
-        const targetCategory = categorizeText(text);
 
         const note = await saveNote({
           text,
           durationMs,
           expansionsApplied,
           audioUri: persistedAudioUri,
-          category: targetCategory,
+          category: agentResult.category,
+          mode: agentResult.mode ?? sessionMode,
+          summary: agentResult.summary ?? null,
+          actionItems: agentResult.actionItems ?? [],
+          keyPoints: agentResult.keyPoints ?? [],
         });
 
         setNotes((prev) => [note, ...prev]);
@@ -172,6 +186,14 @@ export default function HomeScreen() {
       Alert.alert("Transcription failed", message);
     } finally {
       setStatus("idle");
+    }
+  }
+
+  async function handleToggleActionItem(noteId: number, itemId: string) {
+    const updated = await toggleActionItem(noteId, itemId);
+    if (updated) {
+      setNotes((prev) => prev.map((n) => (n.id === noteId ? updated : n)));
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   }
 
@@ -212,6 +234,64 @@ export default function HomeScreen() {
     setCategoryPickerNote(null);
   }
 
+  async function handleTransformNote(targetMode: SessionMode) {
+    if (!modePickerNote) return;
+    if (modePickerNote.mode === targetMode) {
+      setModePickerNote(null);
+      return;
+    }
+
+    const noteToTransform = modePickerNote;
+    setModePickerNote(null);
+    setIsTransforming(true);
+
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const transformed = await transformNoteMode(noteToTransform.text, targetMode);
+
+      const newActionItems = (transformed.actionItems ?? []).map((item, idx) => ({
+        id: `act_${Date.now()}_${idx}`,
+        text: item,
+        completed: false,
+      }));
+
+      await updateNote(noteToTransform.id, {
+        text: transformed.cleanedText || noteToTransform.text,
+        category: transformed.category || noteToTransform.category,
+        mode: transformed.mode,
+        summary: transformed.summary || null,
+        actionItems: newActionItems,
+        keyPoints: transformed.keyPoints ?? [],
+      });
+
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id === noteToTransform.id
+            ? {
+                ...n,
+                text: transformed.cleanedText || n.text,
+                category: transformed.category || n.category,
+                mode: transformed.mode,
+                summary: transformed.summary || null,
+                actionItems: newActionItems,
+                keyPoints: transformed.keyPoints ?? [],
+              }
+            : n
+        )
+      );
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (err) {
+      console.error("Transform error:", err);
+      Alert.alert(
+        "Mode Transform Failed",
+        err instanceof Error ? err.message : "Unable to transform note at this time."
+      );
+    } finally {
+      setIsTransforming(false);
+    }
+  }
+
   async function handleSaveManualNote(text: string, category: NoteCategory, id?: number) {
     if (id !== undefined) {
       await updateNote(id, { text, category });
@@ -236,6 +316,7 @@ export default function HomeScreen() {
 
   const [todayHeader] = useState(() => formatDateGroup(Date.now()));
   const [selectedCategory, setSelectedCategory] = useState<"All" | NoteCategory>("All");
+  const [sessionMode, setSessionMode] = useState<SessionMode>("quick_clean");
 
   // Filtered voice notes
   const filteredNotes = useMemo(() => {
@@ -276,10 +357,10 @@ export default function HomeScreen() {
               setManualModalVisible(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="New Note"
+            accessibilityLabel="Create Note"
             style={styles.iconBtn}
           >
-            <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
+            <Ionicons name="create-outline" size={19} color={colors.textPrimary} />
           </Pressable>
         </View>
 
@@ -314,7 +395,7 @@ export default function HomeScreen() {
             <Ionicons
               name="sparkles"
               size={13}
-              color={selectedCategory === "All" ? "#FFFFFF" : colors.heroGreen}
+              color={selectedCategory === "All" ? "#FFFFFF" : colors.heroOrange}
             />
             <Text
               style={[
@@ -410,6 +491,7 @@ export default function HomeScreen() {
                 key={item.id}
                 note={item}
                 index={index}
+                showChecklist={false}
                 isPlaying={activePlayingNoteId === item.id}
                 onPlay={() => setActivePlayingNoteId(item.id)}
                 onPause={() => {
@@ -418,6 +500,7 @@ export default function HomeScreen() {
                   }
                 }}
                 onCategoryPress={() => setCategoryPickerNote(item)}
+                onModePress={() => setModePickerNote(item)}
                 onEdit={() => {
                   setNoteToEdit(item);
                   setManualModalVisible(true);
@@ -425,6 +508,7 @@ export default function HomeScreen() {
                 onShare={() => shareNote(item.text)}
                 onCopy={() => copyNote(item.text)}
                 onDelete={() => removeNote(item.id)}
+                onToggleActionItem={(itemId) => handleToggleActionItem(item.id, itemId)}
               />
             ))
           )}
@@ -434,8 +518,16 @@ export default function HomeScreen() {
       {/* Floating Dictation Capsule */}
       <FloatingDictationCapsule
         isRecording={isRecording}
-        isTranscribing={isTranscribing}
+        isTranscribing={isTranscribing || isTransforming}
         recordingDurationSeconds={recordingDurationSeconds}
+        sessionMode={sessionMode}
+        onSelectSessionMode={(mode) => setSessionMode(mode)}
+        onCycleSessionMode={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const modes: SessionMode[] = ["quick_clean", "action", "meeting", "learning"];
+          const nextIdx = (modes.indexOf(sessionMode) + 1) % modes.length;
+          setSessionMode(modes[nextIdx]);
+        }}
         onStartRecording={startRecording}
         onStopRecording={stopRecording}
         onCancelRecording={cancelRecording}
@@ -452,6 +544,18 @@ export default function HomeScreen() {
         onClose={() => setCategoryPickerNote(null)}
         onSelect={handleAssignCategory}
       />
+
+      {/* Post-Transcription Mode Transform Modal */}
+      {modePickerNote && (
+        <ModePickerModal
+          visible={modePickerNote !== null}
+          currentMode={modePickerNote.mode}
+          title="Transform Note Mode"
+          subtitle="Re-structure this note's content into tasks, meeting recap, or study concepts"
+          onClose={() => setModePickerNote(null)}
+          onSelect={handleTransformNote}
+        />
+      )}
 
       {/* Manual Quick Note & Text Edit Modal */}
       <ManualNoteModal
@@ -532,8 +636,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   filterChipActive: {
-    backgroundColor: colors.textPrimary,
-    borderColor: colors.textPrimary,
+    backgroundColor: "#FF5E3A",
+    borderColor: "#FF5E3A",
+    shadowColor: "#FF5E3A",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
   },
   filterChipText: {
     fontFamily: fonts.bodyMedium,
@@ -644,5 +753,18 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 12,
     color: colors.heroGreen,
+  },
+  profileAvatarBtn: {
+    padding: 2,
+  },
+  profileAvatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.textPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.border,
   },
 });

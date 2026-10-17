@@ -2,6 +2,14 @@ import { DEFAULT_CATEGORY, isValidCategory, NoteCategory } from "@/constants/cat
 import { deleteAudioFile } from "./audioStorage";
 import { getDb } from "./db";
 
+export type SessionMode = "quick_clean" | "action" | "meeting" | "learning";
+
+export interface ActionItem {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
 export type VoiceNote = {
   id: number;
   text: string;
@@ -10,6 +18,10 @@ export type VoiceNote = {
   expansionsApplied: number;
   audioUri: string | null;
   category: NoteCategory;
+  mode: SessionMode;
+  summary: string | null;
+  actionItems: ActionItem[];
+  keyPoints: string[];
 };
 
 type NoteRow = {
@@ -20,7 +32,45 @@ type NoteRow = {
   expansions_applied: number;
   audio_uri: string | null;
   category: string | null;
+  mode: string | null;
+  summary: string | null;
+  action_items: string | null;
+  key_points: string | null;
 };
+
+function isValidMode(val: unknown): val is SessionMode {
+  return val === "quick_clean" || val === "action" || val === "meeting" || val === "learning";
+}
+
+function parseActionItems(raw: string | null | undefined): ActionItem[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item, idx) => {
+      if (typeof item === "string") {
+        return { id: `act_${idx}_${Date.now()}`, text: item, completed: false };
+      }
+      return {
+        id: String(item.id || `act_${idx}_${Date.now()}`),
+        text: String(item.text || ""),
+        completed: Boolean(item.completed),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function parseKeyPoints(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
 
 function mapRowToVoiceNote(row: NoteRow): VoiceNote {
   return {
@@ -31,6 +81,10 @@ function mapRowToVoiceNote(row: NoteRow): VoiceNote {
     expansionsApplied: row.expansions_applied,
     audioUri: row.audio_uri ?? null,
     category: isValidCategory(row.category) ? row.category : DEFAULT_CATEGORY,
+    mode: isValidMode(row.mode) ? row.mode : "quick_clean",
+    summary: row.summary ?? null,
+    actionItems: parseActionItems(row.action_items),
+    keyPoints: parseKeyPoints(row.key_points),
   };
 }
 
@@ -40,6 +94,10 @@ export type SaveNoteOptions = {
   expansionsApplied?: number;
   audioUri?: string | null;
   category?: NoteCategory;
+  mode?: SessionMode;
+  summary?: string | null;
+  actionItems?: ActionItem[] | string[];
+  keyPoints?: string[];
 };
 
 export async function saveNote(
@@ -47,7 +105,11 @@ export async function saveNote(
   durationMs = 0,
   expansionsApplied = 0,
   audioUri: string | null = null,
-  category: NoteCategory = DEFAULT_CATEGORY
+  category: NoteCategory = DEFAULT_CATEGORY,
+  mode: SessionMode = "quick_clean",
+  summary: string | null = null,
+  actionItems: ActionItem[] | string[] = [],
+  keyPoints: string[] = []
 ): Promise<VoiceNote> {
   const db = await getDb();
   const createdAt = Date.now();
@@ -57,6 +119,10 @@ export async function saveNote(
   let finalExpansions = expansionsApplied;
   let finalAudioUri = audioUri;
   let finalCategory = category;
+  let finalMode = mode;
+  let finalSummary = summary;
+  let rawActionItems = actionItems;
+  let finalKeyPoints = keyPoints;
 
   if (typeof optionsOrText === "object" && optionsOrText !== null) {
     text = optionsOrText.text;
@@ -64,19 +130,42 @@ export async function saveNote(
     finalExpansions = optionsOrText.expansionsApplied ?? 0;
     finalAudioUri = optionsOrText.audioUri ?? null;
     finalCategory = optionsOrText.category ?? DEFAULT_CATEGORY;
+    finalMode = optionsOrText.mode ?? "quick_clean";
+    finalSummary = optionsOrText.summary ?? null;
+    rawActionItems = optionsOrText.actionItems ?? [];
+    finalKeyPoints = optionsOrText.keyPoints ?? [];
   } else {
     text = optionsOrText;
   }
 
+  // Normalize action items into structured objects
+  const finalActionItems: ActionItem[] = rawActionItems.map((item, idx) => {
+    if (typeof item === "string") {
+      return { id: `act_${createdAt}_${idx}`, text: item, completed: false };
+    }
+    return {
+      id: item.id || `act_${createdAt}_${idx}`,
+      text: item.text,
+      completed: Boolean(item.completed),
+    };
+  });
+
+  const actionItemsJson = JSON.stringify(finalActionItems);
+  const keyPointsJson = JSON.stringify(finalKeyPoints);
+
   const result = await db.runAsync(
-    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     text,
     createdAt,
     finalDurationMs,
     finalExpansions,
     finalAudioUri,
-    finalCategory
+    finalCategory,
+    finalMode,
+    finalSummary,
+    actionItemsJson,
+    keyPointsJson
   );
 
   return {
@@ -87,12 +176,18 @@ export async function saveNote(
     expansionsApplied: finalExpansions,
     audioUri: finalAudioUri,
     category: finalCategory,
+    mode: finalMode,
+    summary: finalSummary,
+    actionItems: finalActionItems,
+    keyPoints: finalKeyPoints,
   };
 }
 
 export type ListNotesFilter = {
   category?: NoteCategory | "All";
+  mode?: SessionMode | "All";
   searchQuery?: string;
+  hasActionItems?: boolean;
 };
 
 export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> {
@@ -105,14 +200,23 @@ export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> 
     params.push(filter.category);
   }
 
+  if (filter?.mode && filter.mode !== "All") {
+    conditions.push("mode = ?");
+    params.push(filter.mode);
+  }
+
+  if (filter?.hasActionItems) {
+    conditions.push("action_items IS NOT NULL AND action_items != '[]'");
+  }
+
   if (filter?.searchQuery && filter.searchQuery.trim().length > 0) {
-    conditions.push("text LIKE ?");
-    params.push(`%${filter.searchQuery.trim()}%`);
+    conditions.push("(text LIKE ? OR summary LIKE ?)");
+    params.push(`%${filter.searchQuery.trim()}%`, `%${filter.searchQuery.trim()}%`);
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
   const query = `
-    SELECT id, text, created_at, duration_ms, expansions_applied, audio_uri, category
+    SELECT id, text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points
     FROM notes
     ${whereClause}
     ORDER BY created_at DESC
@@ -122,6 +226,56 @@ export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> 
   return rows.map(mapRowToVoiceNote);
 }
 
+export async function toggleActionItem(noteId: number, itemId: string): Promise<VoiceNote | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<NoteRow>("SELECT * FROM notes WHERE id = ?", noteId);
+  if (!row) return null;
+
+  const items = parseActionItems(row.action_items);
+  const updatedItems = items.map((item) =>
+    item.id === itemId ? { ...item, completed: !item.completed } : item
+  );
+
+  await db.runAsync(
+    "UPDATE notes SET action_items = ? WHERE id = ?",
+    JSON.stringify(updatedItems),
+    noteId
+  );
+
+  return {
+    ...mapRowToVoiceNote(row),
+    actionItems: updatedItems,
+  };
+}
+
+export async function updateNoteMode(
+  id: number,
+  mode: SessionMode,
+  summary?: string | null,
+  actionItems?: ActionItem[],
+  keyPoints?: string[]
+): Promise<void> {
+  const db = await getDb();
+  const updates: string[] = ["mode = ?"];
+  const params: (string | null | number)[] = [mode];
+
+  if (summary !== undefined) {
+    updates.push("summary = ?");
+    params.push(summary);
+  }
+  if (actionItems !== undefined) {
+    updates.push("action_items = ?");
+    params.push(JSON.stringify(actionItems));
+  }
+  if (keyPoints !== undefined) {
+    updates.push("key_points = ?");
+    params.push(JSON.stringify(keyPoints));
+  }
+
+  params.push(id);
+  await db.runAsync(`UPDATE notes SET ${updates.join(", ")} WHERE id = ?`, ...params);
+}
+
 export async function updateNoteCategory(id: number, category: NoteCategory): Promise<void> {
   const db = await getDb();
   await db.runAsync("UPDATE notes SET category = ? WHERE id = ?", category, id);
@@ -129,21 +283,48 @@ export async function updateNoteCategory(id: number, category: NoteCategory): Pr
 
 export async function updateNote(
   id: number,
-  updates: { text?: string; category?: NoteCategory }
+  updates: {
+    text?: string;
+    category?: NoteCategory;
+    mode?: SessionMode;
+    summary?: string | null;
+    actionItems?: ActionItem[];
+    keyPoints?: string[];
+  }
 ): Promise<void> {
   const db = await getDb();
-  if (updates.text !== undefined && updates.category !== undefined) {
-    await db.runAsync(
-      "UPDATE notes SET text = ?, category = ? WHERE id = ?",
-      updates.text,
-      updates.category,
-      id
-    );
-  } else if (updates.text !== undefined) {
-    await db.runAsync("UPDATE notes SET text = ? WHERE id = ?", updates.text, id);
-  } else if (updates.category !== undefined) {
-    await db.runAsync("UPDATE notes SET category = ? WHERE id = ?", updates.category, id);
+  const sets: string[] = [];
+  const params: (string | null | number)[] = [];
+
+  if (updates.text !== undefined) {
+    sets.push("text = ?");
+    params.push(updates.text);
   }
+  if (updates.category !== undefined) {
+    sets.push("category = ?");
+    params.push(updates.category);
+  }
+  if (updates.mode !== undefined) {
+    sets.push("mode = ?");
+    params.push(updates.mode);
+  }
+  if (updates.summary !== undefined) {
+    sets.push("summary = ?");
+    params.push(updates.summary);
+  }
+  if (updates.actionItems !== undefined) {
+    sets.push("action_items = ?");
+    params.push(JSON.stringify(updates.actionItems));
+  }
+  if (updates.keyPoints !== undefined) {
+    sets.push("key_points = ?");
+    params.push(JSON.stringify(updates.keyPoints));
+  }
+
+  if (sets.length === 0) return;
+
+  params.push(id);
+  await db.runAsync(`UPDATE notes SET ${sets.join(", ")} WHERE id = ?`, ...params);
 }
 
 export async function deleteNote(id: number): Promise<void> {

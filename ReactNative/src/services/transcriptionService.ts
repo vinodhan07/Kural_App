@@ -1,53 +1,139 @@
-import { File } from "expo-file-system";
+import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
+import { NoteCategory } from "@/constants/categories";
 
-const GROQ_TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
-const GROQ_MODEL = "whisper-large-v3-turbo";
+export type SessionMode = "quick_clean" | "action" | "meeting" | "learning";
 
-export class TranscriptionError extends Error {}
+export interface VoiceAgentResult {
+  cleanedText: string;
+  summary: string;
+  mode: SessionMode;
+  category: NoteCategory;
+  actionItems: string[];
+  keyPoints: string[];
+  wordsSpoken: number;
+  rawText: string;
+}
 
-export async function transcribeAudio(fileUri: string, vocabularyPrompt?: string): Promise<string> {
-  const apiKey = process.env.EXPO_PUBLIC_GROQ_API_KEY;
-  if (!apiKey) {
+export class TranscriptionError extends Error {
+  constructor(message: string, public readonly code?: string) {
+    super(message);
+    this.name = "TranscriptionError";
+  }
+}
+
+const DEFAULT_BACKEND_URL = "http://192.168.1.30:5000";
+
+export async function processVoiceWithAgent(
+  fileUri: string,
+  mode: SessionMode = "quick_clean",
+  vocabularyPrompt?: string
+): Promise<VoiceAgentResult> {
+  const rawEnv = process.env.EXPO_PUBLIC_BACKEND_URL;
+  // If env was cached from earlier with the virtual switch IP, prioritize the real Wi-Fi IP
+  const backendBaseUrl =
+    rawEnv && !rawEnv.includes("172.19.80.1") ? rawEnv : DEFAULT_BACKEND_URL;
+  const endpoint = `${backendBaseUrl}/api/v1/agent/process`;
+
+  let uploadResult;
+  try {
+    uploadResult = await uploadAsync(endpoint, fileUri, {
+      uploadType: FileSystemUploadType.MULTIPART,
+      fieldName: "audio",
+      mimeType: "audio/m4a",
+      parameters: {
+        mode,
+        ...(vocabularyPrompt ? { prompt: vocabularyPrompt } : {}),
+      },
+    });
+  } catch (networkError: unknown) {
+    const reason =
+      networkError instanceof Error ? networkError.message : String(networkError);
     throw new TranscriptionError(
-      "Missing EXPO_PUBLIC_GROQ_API_KEY. Add it to a .env file at the project root and restart the dev server."
+      `Cannot connect to voice backend (${backendBaseUrl}): ${reason}`,
+      "NETWORK_FAILED"
     );
   }
 
-  const file = new File(fileUri);
-  const form = new FormData();
-  form.append("file", file, "recording.m4a");
-  form.append("model", GROQ_MODEL);
-  form.append("response_format", "json");
-  if (vocabularyPrompt) {
-    form.append("prompt", vocabularyPrompt);
+  if (uploadResult.status < 200 || uploadResult.status >= 300) {
+    let errorMessage = `Server returned ${uploadResult.status}`;
+    try {
+      const parsedBody = JSON.parse(uploadResult.body);
+      if (parsedBody?.error?.message) {
+        errorMessage = parsedBody.error.message;
+      }
+    } catch {
+      // ignore
+    }
+    throw new TranscriptionError(errorMessage, "SERVER_ERROR");
   }
 
-  let response: Response;
+  let json;
   try {
-    response = await fetch(GROQ_TRANSCRIPTION_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: form,
-    });
-  } catch (networkError) {
-    const reason =
-      networkError instanceof Error ? networkError.message : String(networkError);
-    throw new TranscriptionError(`Network request failed: ${reason}`);
-  }
-
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new TranscriptionError(`Transcription failed (${response.status}): ${body}`);
-  }
-
-  const rawBody = await response.text();
-  let data: { text?: string };
-  try {
-    data = JSON.parse(rawBody) as { text?: string };
+    json = JSON.parse(uploadResult.body);
   } catch {
-    throw new TranscriptionError(`Unexpected response from server: ${rawBody.slice(0, 200)}`);
+    throw new TranscriptionError(
+      "Received invalid JSON from voice backend",
+      "MALFORMED_RESPONSE"
+    );
   }
-  return data.text?.trim() ?? "";
+
+  if (!json?.success || !json?.data) {
+    throw new TranscriptionError(
+      "Received malformed response from voice backend",
+      "MALFORMED_RESPONSE"
+    );
+  }
+
+  return json.data as VoiceAgentResult;
+}
+
+/**
+ * Transform existing note text into a different session mode (Flow 2: Post-Transformation)
+ */
+export async function transformNoteMode(
+  text: string,
+  mode: SessionMode
+): Promise<VoiceAgentResult> {
+  const rawEnv = process.env.EXPO_PUBLIC_BACKEND_URL;
+  const backendBaseUrl =
+    rawEnv && !rawEnv.includes("172.19.80.1") ? rawEnv : DEFAULT_BACKEND_URL;
+  const endpoint = `${backendBaseUrl}/api/v1/agent/transform`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, mode }),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new TranscriptionError(
+        errJson?.error?.message || `Server returned ${res.status}`,
+        "SERVER_ERROR"
+      );
+    }
+
+    const json = await res.json();
+    if (!json?.success || !json?.data) {
+      throw new TranscriptionError("Malformed response from server", "MALFORMED_RESPONSE");
+    }
+
+    return json.data as VoiceAgentResult;
+  } catch (err: unknown) {
+    if (err instanceof TranscriptionError) throw err;
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new TranscriptionError(`Transform failed: ${msg}`, "NETWORK_FAILED");
+  }
+}
+
+/**
+ * Legacy compatible alias that returns the cleaned text.
+ */
+export async function transcribeAudio(
+  fileUri: string,
+  vocabularyPrompt?: string
+): Promise<string> {
+  const result = await processVoiceWithAgent(fileUri, "quick_clean", vocabularyPrompt);
+  return result.cleanedText;
 }

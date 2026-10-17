@@ -1,0 +1,27 @@
+import dotenv from "dotenv";
+import path from "path";
+import fs from "fs";
+import { z } from "zod";
+
+// Check root workspace .env first, then local .env
+const rootEnvPath = path.resolve(process.cwd(), "../.env");
+if (fs.existsSync(rootEnvPath)) {
+  dotenv.config({ path: rootEnvPath });
+} else {
+  dotenv.config();
+}
+
+const EnvSchema = z.object({
+  PORT: z.string().default("5000").transform((val) => parseInt(val, 10)),
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
+});
+
+const parsed = EnvSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error("❌ Invalid environment variables:", parsed.error.format());
+  process.exit(1);
+}
+
+export const env = parsed.data;

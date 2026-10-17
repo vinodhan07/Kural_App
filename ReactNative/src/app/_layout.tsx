@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
@@ -11,10 +12,13 @@ import { SpaceMono_400Regular } from "@expo-google-fonts/space-mono";
 import { Newsreader_500Medium } from "@expo-google-fonts/newsreader";
 
 import { colors } from "@/theme";
+import { AnimatedLogoSplash } from "@/components/AnimatedLogoSplash";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const [showSplashAnimation, setShowSplashAnimation] = useState(true);
+
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
@@ -36,11 +40,18 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      />
+      {showSplashAnimation && (
+        <AnimatedLogoSplash
+          onFinish={() => setShowSplashAnimation(false)}
+        />
+      )}
+    </View>
   );
 }

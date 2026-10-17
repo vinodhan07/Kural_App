@@ -11,6 +11,8 @@ import {
 
 import { colors, fonts, spacing } from "@/theme";
 
+import Animated, { FadeInDown } from "react-native-reanimated";
+
 interface HeroMetricsCardProps {
   totalWords: number;
   timeSavedMinutes: number;
@@ -68,7 +70,10 @@ export const HeroMetricsCard: React.FC<HeroMetricsCardProps> = ({
   };
 
   return (
-    <View style={styles.wrapper}>
+    <Animated.View
+      entering={FadeInDown.springify().damping(16).mass(0.85).delay(100)}
+      style={styles.wrapper}
+    >
       {/* Horizontal Swipable Container */}
       <ScrollView
         horizontal
@@ -105,7 +110,7 @@ export const HeroMetricsCard: React.FC<HeroMetricsCardProps> = ({
           />
         ))}
       </View>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -168,10 +173,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   dotActive: {
-    backgroundColor: "#1F2937",
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    backgroundColor: "#FF5E3A",
+    width: 16,
+    height: 6,
+    borderRadius: 3,
   },
   dotInactive: {
     backgroundColor: "#D1D5DB",

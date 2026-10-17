@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -21,11 +21,16 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { colors, fonts, radii, spacing } from "@/theme";
+import { SessionMode } from "@/services/transcriptionService";
+import ModePickerModal from "@/components/ModePickerModal";
 
 interface FloatingDictationCapsuleProps {
   isRecording: boolean;
   isTranscribing: boolean;
   recordingDurationSeconds: number;
+  sessionMode?: SessionMode;
+  onCycleSessionMode?: () => void;
+  onSelectSessionMode?: (mode: SessionMode) => void;
   onStartRecording: () => void;
   onStopRecording: () => void;
   onCancelRecording: () => void;
@@ -61,10 +66,63 @@ const WaveformBar: React.FC<{ delay: number; heightMultiplier: number }> = ({
   return <Animated.View style={[styles.waveformBar, animatedStyle]} />;
 };
 
+const MODE_METAS: Record<
+  SessionMode,
+  {
+    label: string;
+    shortLabel: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+    textColor: string;
+    borderColor: string;
+    bgColor: string;
+  }
+> = {
+  quick_clean: {
+    label: "Clean Speech",
+    shortLabel: "Clean",
+    icon: "sparkles",
+    color: "#38BDF8",
+    textColor: "#38BDF8",
+    borderColor: "#0284C7",
+    bgColor: "rgba(2, 132, 199, 0.15)",
+  },
+  action: {
+    label: "Task List",
+    shortLabel: "Tasks",
+    icon: "checkbox-outline",
+    color: "#34D399",
+    textColor: "#34D399",
+    borderColor: "#059669",
+    bgColor: "rgba(5, 150, 105, 0.15)",
+  },
+  meeting: {
+    label: "Meeting Notes",
+    shortLabel: "Meeting",
+    icon: "people-outline",
+    color: "#FBBF24",
+    textColor: "#FBBF24",
+    borderColor: "#D97706",
+    bgColor: "rgba(217, 119, 6, 0.15)",
+  },
+  learning: {
+    label: "Study Concept",
+    shortLabel: "Learn",
+    icon: "bulb-outline",
+    color: "#A78BFA",
+    textColor: "#A78BFA",
+    borderColor: "#7C3AED",
+    bgColor: "rgba(124, 58, 237, 0.15)",
+  },
+};
+
 export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> = ({
   isRecording,
   isTranscribing,
   recordingDurationSeconds,
+  sessionMode = "quick_clean",
+  onCycleSessionMode,
+  onSelectSessionMode,
   onStartRecording,
   onStopRecording,
   onCancelRecording,
@@ -72,6 +130,8 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
 }) => {
   "use no memo";
 
+  const [modeModalVisible, setModeModalVisible] = useState(false);
+  const currentModeMeta = MODE_METAS[sessionMode] ?? MODE_METAS.quick_clean;
   const pulseAnim = useSharedValue(1);
   const idleBreathAnim = useSharedValue(1);
   const pressScale = useSharedValue(1);
@@ -197,6 +257,44 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
           exiting={FadeOut.duration(200)}
           style={styles.idleRow}
         >
+          {/* AI Mode Selector Toggle Button */}
+          {(onSelectSessionMode || onCycleSessionMode) && (
+            <TouchableOpacity
+              style={[
+                styles.modeToggleBtn,
+                {
+                  borderColor: currentModeMeta.borderColor,
+                  backgroundColor: currentModeMeta.bgColor,
+                },
+              ]}
+              onPress={() => {
+                if (onSelectSessionMode) {
+                  setModeModalVisible(true);
+                } else if (onCycleSessionMode) {
+                  onCycleSessionMode();
+                }
+              }}
+              onLongPress={() => {
+                if (onCycleSessionMode) {
+                  onCycleSessionMode();
+                }
+              }}
+              activeOpacity={0.8}
+              accessibilityLabel={`AI Mode: ${currentModeMeta.label}. Tap to choose mode`}
+            >
+              <Ionicons name={currentModeMeta.icon} size={15} color={currentModeMeta.color} />
+              <Text style={[styles.modeToggleText, { color: currentModeMeta.textColor }]}>
+                {currentModeMeta.shortLabel}
+              </Text>
+              <Ionicons
+                name="chevron-down"
+                size={10}
+                color={currentModeMeta.color}
+                style={{ opacity: 0.7 }}
+              />
+            </TouchableOpacity>
+          )}
+
           {/* Main Floating Mic Capsule with Perpetual Breathing & Spring Press */}
           <Animated.View style={capsulePressStyle}>
             <TouchableOpacity
@@ -212,7 +310,7 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
               </Animated.View>
               <View style={styles.idleTextContainer}>
                 <Text style={styles.idleMainText}>Tap to Flow</Text>
-                <Text style={styles.idleSubText}>Speak freely</Text>
+                <Text style={styles.idleSubText}>{currentModeMeta.shortLabel} · Speak freely</Text>
               </View>
             </TouchableOpacity>
           </Animated.View>
@@ -228,6 +326,16 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
           </TouchableOpacity>
         </Animated.View>
       )}
+
+      {/* Session Mode Selector Modal */}
+      {onSelectSessionMode && (
+        <ModePickerModal
+          visible={modeModalVisible}
+          currentMode={sessionMode}
+          onClose={() => setModeModalVisible(false)}
+          onSelect={(mode) => onSelectSessionMode(mode)}
+        />
+      )}
     </View>
   );
 };
@@ -235,12 +343,12 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
 const styles = StyleSheet.create({
   floatingWrapper: {
     position: "absolute",
-    bottom: Platform.OS === "ios" ? 24 : 18,
+    bottom: Platform.OS === "ios" ? 18 : 14,
     left: 0,
     right: 0,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
     zIndex: 999,
   },
   idleRow: {
@@ -251,7 +359,7 @@ const styles = StyleSheet.create({
   capsule: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -260,12 +368,12 @@ const styles = StyleSheet.create({
     ...Platform.select({
       ios: {
         shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.45,
-        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.25,
+        shadowRadius: 8,
       },
       android: {
-        elevation: 8,
+        elevation: 6,
       },
     }),
   },
@@ -278,7 +386,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: colors.accentGreen,
+    backgroundColor: colors.heroOrange,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
@@ -300,7 +408,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderWidth: 1.5,
     borderColor: colors.border,
     alignItems: "center",
@@ -308,17 +416,45 @@ const styles = StyleSheet.create({
     ...Platform.select({
       ios: {
         shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.45,
-        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 6,
       },
       android: {
-        elevation: 8,
+        elevation: 4,
       },
     }),
   },
+  modeToggleBtn: {
+    height: 48,
+    paddingHorizontal: 13,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  modeToggleText: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12.5,
+    letterSpacing: 0.2,
+  },
   capsuleRecording: {
-    borderColor: colors.accentGreen,
+    borderColor: colors.heroOrange,
     backgroundColor: colors.surfaceRaised,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -328,7 +464,9 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -341,7 +479,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.accentGreen,
+    backgroundColor: colors.heroOrange,
   },
   waveformContainer: {
     flexDirection: "row",
@@ -353,7 +491,7 @@ const styles = StyleSheet.create({
   waveformBar: {
     width: 3.5,
     borderRadius: 2,
-    backgroundColor: colors.accentGreen,
+    backgroundColor: colors.heroOrange,
   },
   timerText: {
     fontFamily: fonts.mono,
@@ -365,7 +503,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: colors.accentGreen,
+    backgroundColor: colors.heroOrange,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -383,7 +521,7 @@ const styles = StyleSheet.create({
   transcribingSub: {
     fontFamily: fonts.mono,
     fontSize: 10,
-    color: colors.accentGreen,
+    color: colors.heroOrange,
     marginTop: 1,
   },
 });

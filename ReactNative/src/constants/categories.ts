@@ -3,7 +3,7 @@ import type { Ionicons } from "@expo/vector-icons";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
-export type NoteCategory = "General" | "Ideas" | "Work" | "Tasks" | "Personal";
+export type NoteCategory = "General" | "Work" | "Tasks" | "Personal";
 
 export type CategoryDefinition = {
   readonly id: NoteCategory;
@@ -14,11 +14,10 @@ export type CategoryDefinition = {
 };
 
 export const CATEGORIES: readonly CategoryDefinition[] = [
-  { id: "General", label: "General", icon: "document-text-outline", color: "#4B5563", bg: "#F3F4F6" },
-  { id: "Ideas", label: "Ideas", icon: "bulb-outline", color: "#B45309", bg: "#FEF3C7" },
-  { id: "Work", label: "Work", icon: "briefcase-outline", color: "#1D4ED8", bg: "#EFF6FF" },
-  { id: "Tasks", label: "Tasks", icon: "checkbox-outline", color: "#047857", bg: "#ECFDF5" },
-  { id: "Personal", label: "Personal", icon: "person-outline", color: "#6D28D9", bg: "#F5F3FF" },
+  { id: "General", label: "General", icon: "document-text-outline", color: "#64748B", bg: "#F1F5F9" },
+  { id: "Work", label: "Work", icon: "briefcase-outline", color: "#2563EB", bg: "#EFF6FF" },
+  { id: "Tasks", label: "Tasks", icon: "checkbox-outline", color: "#059669", bg: "#ECFDF5" },
+  { id: "Personal", label: "Personal", icon: "person-outline", color: "#7C3AED", bg: "#F5F3FF" },
 ] as const;
 
 export const DEFAULT_CATEGORY: NoteCategory = "General";
