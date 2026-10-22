@@ -44,9 +44,11 @@ export function getDb() {
       await addColumnIfMissing(db, "notes", "summary", "TEXT DEFAULT NULL");
       await addColumnIfMissing(db, "notes", "action_items", "TEXT NOT NULL DEFAULT '[]'");
       await addColumnIfMissing(db, "notes", "key_points", "TEXT NOT NULL DEFAULT '[]'");
+      await addColumnIfMissing(db, "notes", "user_id", "TEXT NOT NULL DEFAULT 'guest'");
       await db.execAsync(`
         CREATE INDEX IF NOT EXISTS idx_notes_category ON notes(category);
         CREATE INDEX IF NOT EXISTS idx_notes_mode ON notes(mode);
+        CREATE INDEX IF NOT EXISTS idx_notes_user_id ON notes(user_id);
         CREATE INDEX IF NOT EXISTS idx_notes_created_at ON notes(created_at DESC);
       `);
       return db;

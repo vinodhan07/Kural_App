@@ -22,6 +22,7 @@ export type VoiceNote = {
   summary: string | null;
   actionItems: ActionItem[];
   keyPoints: string[];
+  userId?: string;
 };
 
 type NoteRow = {
@@ -36,6 +37,7 @@ type NoteRow = {
   summary: string | null;
   action_items: string | null;
   key_points: string | null;
+  user_id?: string | null;
 };
 
 function isValidMode(val: unknown): val is SessionMode {
@@ -85,6 +87,7 @@ function mapRowToVoiceNote(row: NoteRow): VoiceNote {
     summary: row.summary ?? null,
     actionItems: parseActionItems(row.action_items),
     keyPoints: parseKeyPoints(row.key_points),
+    userId: row.user_id ?? "guest",
   };
 }
 
@@ -98,6 +101,7 @@ export type SaveNoteOptions = {
   summary?: string | null;
   actionItems?: ActionItem[] | string[];
   keyPoints?: string[];
+  userId?: string;
 };
 
 export async function saveNote(
@@ -109,7 +113,8 @@ export async function saveNote(
   mode: SessionMode = "quick_clean",
   summary: string | null = null,
   actionItems: ActionItem[] | string[] = [],
-  keyPoints: string[] = []
+  keyPoints: string[] = [],
+  userId = "guest"
 ): Promise<VoiceNote> {
   const db = await getDb();
   const createdAt = Date.now();
@@ -123,6 +128,7 @@ export async function saveNote(
   let finalSummary = summary;
   let rawActionItems = actionItems;
   let finalKeyPoints = keyPoints;
+  let finalUserId = userId;
 
   if (typeof optionsOrText === "object" && optionsOrText !== null) {
     text = optionsOrText.text;
@@ -134,6 +140,7 @@ export async function saveNote(
     finalSummary = optionsOrText.summary ?? null;
     rawActionItems = optionsOrText.actionItems ?? [];
     finalKeyPoints = optionsOrText.keyPoints ?? [];
+    finalUserId = optionsOrText.userId ?? "guest";
   } else {
     text = optionsOrText;
   }
@@ -154,8 +161,8 @@ export async function saveNote(
   const keyPointsJson = JSON.stringify(finalKeyPoints);
 
   const result = await db.runAsync(
-    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points, user_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     text,
     createdAt,
     finalDurationMs,
@@ -165,7 +172,8 @@ export async function saveNote(
     finalMode,
     finalSummary,
     actionItemsJson,
-    keyPointsJson
+    keyPointsJson,
+    finalUserId
   );
 
   return {
@@ -180,7 +188,20 @@ export async function saveNote(
     summary: finalSummary,
     actionItems: finalActionItems,
     keyPoints: finalKeyPoints,
+    userId: finalUserId,
   };
+}
+
+/**
+ * Claims all existing guest notes and associates them with the newly authenticated user ID
+ */
+export async function claimGuestNotes(targetUserId: string): Promise<number> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    `UPDATE notes SET user_id = ? WHERE user_id = 'guest' OR user_id IS NULL`,
+    targetUserId
+  );
+  return result.changes;
 }
 
 export type ListNotesFilter = {

@@ -13,6 +13,7 @@ import { Newsreader_500Medium } from "@expo-google-fonts/newsreader";
 
 import { colors } from "@/theme";
 import { AnimatedLogoSplash } from "@/components/AnimatedLogoSplash";
+import { AuthProvider } from "@/context/AuthContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,18 +41,20 @@ export default function RootLayout() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-      {showSplashAnimation && (
-        <AnimatedLogoSplash
-          onFinish={() => setShowSplashAnimation(false)}
+    <AuthProvider>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
         />
-      )}
-    </View>
+        {showSplashAnimation && (
+          <AnimatedLogoSplash
+            onFinish={() => setShowSplashAnimation(false)}
+          />
+        )}
+      </View>
+    </AuthProvider>
   );
 }

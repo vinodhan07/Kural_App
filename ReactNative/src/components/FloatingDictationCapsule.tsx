@@ -23,6 +23,7 @@ import Animated, {
 import { colors, fonts, radii, spacing } from "@/theme";
 import { SessionMode } from "@/services/transcriptionService";
 import ModePickerModal from "@/components/ModePickerModal";
+import { useAuth } from "@/context/AuthContext";
 
 interface FloatingDictationCapsuleProps {
   isRecording: boolean;
@@ -35,6 +36,7 @@ interface FloatingDictationCapsuleProps {
   onStopRecording: () => void;
   onCancelRecording: () => void;
   onOpenManualNote: () => void;
+  onCreditExhausted?: () => void;
 }
 
 const WaveformBar: React.FC<{ delay: number; heightMultiplier: number }> = ({
@@ -127,9 +129,11 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
   onStopRecording,
   onCancelRecording,
   onOpenManualNote,
+  onCreditExhausted,
 }) => {
   "use no memo";
 
+  const { isAuthenticated, guestCredits } = useAuth();
   const [modeModalVisible, setModeModalVisible] = useState(false);
   const currentModeMeta = MODE_METAS[sessionMode] ?? MODE_METAS.quick_clean;
   const pulseAnim = useSharedValue(1);
@@ -298,19 +302,50 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
           {/* Main Floating Mic Capsule with Perpetual Breathing & Spring Press */}
           <Animated.View style={capsulePressStyle}>
             <TouchableOpacity
-              style={[styles.capsule, styles.capsuleIdle]}
-              onPress={onStartRecording}
+              style={[
+                styles.capsule,
+                styles.capsuleIdle,
+                !isAuthenticated && guestCredits <= 0 && { borderColor: "rgba(239, 68, 68, 0.4)" },
+              ]}
+              onPress={() => {
+                if (!isAuthenticated && guestCredits <= 0) {
+                  if (onCreditExhausted) {
+                    onCreditExhausted();
+                  }
+                  return;
+                }
+                onStartRecording();
+              }}
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
               activeOpacity={0.9}
-              accessibilityLabel="Tap to speak"
+              accessibilityLabel={!isAuthenticated && guestCredits <= 0 ? "Credits exhausted. Tap to sign in" : "Tap to speak"}
             >
-              <Animated.View style={[styles.micCircle, idleMicStyle]}>
-                <Ionicons name="mic" size={18} color="#FFFFFF" />
+              <Animated.View
+                style={[
+                  styles.micCircle,
+                  idleMicStyle,
+                  !isAuthenticated && guestCredits <= 0 && { backgroundColor: "#EF4444" },
+                ]}
+              >
+                <Ionicons
+                  name={!isAuthenticated && guestCredits <= 0 ? "lock-closed" : "mic"}
+                  size={18}
+                  color="#FFFFFF"
+                />
               </Animated.View>
               <View style={styles.idleTextContainer}>
-                <Text style={styles.idleMainText}>Tap to Flow</Text>
-                <Text style={styles.idleSubText}>{currentModeMeta.shortLabel} · Speak freely</Text>
+                <Text style={styles.idleMainText}>
+                  {!isAuthenticated && guestCredits <= 0 ? "Free Limit Reached" : "Tap to Flow"}
+                </Text>
+                <Text
+                  style={[
+                    styles.idleSubText,
+                    !isAuthenticated && guestCredits <= 0 && { color: "#F87171" },
+                  ]}
+                >
+                  {currentModeMeta.shortLabel} · {isAuthenticated ? "Unlimited" : `${guestCredits} free left`}
+                </Text>
               </View>
             </TouchableOpacity>
           </Animated.View>

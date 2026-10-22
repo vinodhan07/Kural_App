@@ -15,6 +15,8 @@ const EnvSchema = z.object({
   PORT: z.string().default("5000").transform((val) => parseInt(val, 10)),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
+  JWT_SECRET: z.string().default("myvoice-jwt-secret-key-prod-9948271638"),
+  GOOGLE_CLIENT_ID: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

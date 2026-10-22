@@ -21,17 +21,23 @@ export class TranscriptionError extends Error {
   }
 }
 
-const DEFAULT_BACKEND_URL = "http://192.168.1.30:5000";
+function getBackendUrl(): string {
+  const url = process.env.EXPO_PUBLIC_BACKEND_URL;
+  if (!url) {
+    throw new TranscriptionError(
+      "Backend URL not configured. Please set EXPO_PUBLIC_BACKEND_URL in your .env",
+      "CONFIG_ERROR"
+    );
+  }
+  return url.replace(/\/+$/, "");
+}
 
 export async function processVoiceWithAgent(
   fileUri: string,
   mode: SessionMode = "quick_clean",
   vocabularyPrompt?: string
 ): Promise<VoiceAgentResult> {
-  const rawEnv = process.env.EXPO_PUBLIC_BACKEND_URL;
-  // If env was cached from earlier with the virtual switch IP, prioritize the real Wi-Fi IP
-  const backendBaseUrl =
-    rawEnv && !rawEnv.includes("172.19.80.1") ? rawEnv : DEFAULT_BACKEND_URL;
+  const backendBaseUrl = getBackendUrl();
   const endpoint = `${backendBaseUrl}/api/v1/agent/process`;
 
   let uploadResult;
@@ -94,9 +100,7 @@ export async function transformNoteMode(
   text: string,
   mode: SessionMode
 ): Promise<VoiceAgentResult> {
-  const rawEnv = process.env.EXPO_PUBLIC_BACKEND_URL;
-  const backendBaseUrl =
-    rawEnv && !rawEnv.includes("172.19.80.1") ? rawEnv : DEFAULT_BACKEND_URL;
+  const backendBaseUrl = getBackendUrl();
   const endpoint = `${backendBaseUrl}/api/v1/agent/transform`;
 
   try {

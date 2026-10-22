@@ -24,6 +24,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import { fonts } from "@/theme";
 import { TextAnimate } from "@/components/TextAnimate";
+import { useAuth } from "@/context/AuthContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SVG_SIZE = Math.min(SCREEN_WIDTH * 0.96, 380);
@@ -131,6 +132,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
   "use no memo";
 
   const [hasExited, setHasExited] = useState(false);
+  const { signInWithGoogle } = useAuth();
 
   // Constellation data
   const constellation = useMemo(() => generateConstellationData(), []);
@@ -363,8 +365,9 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
                 styles.googlePillBtn,
                 pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
               ]}
-              onPress={() => {
+              onPress={async () => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                await signInWithGoogle();
                 triggerExit();
               }}
               accessibilityRole="button"

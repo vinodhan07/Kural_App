@@ -47,6 +47,8 @@ import { AnimatedNoteCard } from "@/components/AnimatedNoteCard";
 import { ManualNoteModal } from "@/components/ManualNoteModal";
 import CategoryPickerModal from "@/components/CategoryPickerModal";
 import ModePickerModal from "@/components/ModePickerModal";
+import { UserProfileModal } from "@/components/UserProfileModal";
+import { useAuth } from "@/context/AuthContext";
 import { formatDateGroup } from "@/utils/dateFormatter";
 
 type Status = "idle" | "recording" | "transcribing";
@@ -64,6 +66,10 @@ export default function HomeScreen() {
   const [manualModalVisible, setManualModalVisible] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<VoiceNote | null>(null);
   const [insights, setInsights] = useState<Insights | null>(null);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
+  const [profileModalReason, setProfileModalReason] = useState<"default" | "credit_limit">("default");
+
+  const { isAuthenticated, user, guestCredits, consumeCredit } = useAuth();
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 100);
@@ -102,9 +108,15 @@ export default function HomeScreen() {
       await refreshNotes();
       await refreshInsights();
     })();
-  }, [refreshNotes, refreshInsights]);
+  }, [refreshNotes, refreshInsights, user]);
 
   async function startRecording() {
+    if (!isAuthenticated && guestCredits <= 0) {
+      setProfileModalReason("credit_limit");
+      setProfileModalVisible(true);
+      return;
+    }
+
     if (!hasPermission) {
       const { granted } = await requestRecordingPermissionsAsync();
       setHasPermission(granted);
@@ -178,6 +190,7 @@ export default function HomeScreen() {
 
         setNotes((prev) => [note, ...prev]);
         await refreshInsights();
+        await consumeCredit();
       }
     } catch (error) {
       console.error("Voice note failed:", error);
@@ -350,18 +363,58 @@ export default function HomeScreen() {
             <Text style={styles.brandTitle}>My Voice</Text>
           </View>
 
-          <Pressable
-            hitSlop={8}
-            onPress={() => {
-              setNoteToEdit(null);
-              setManualModalVisible(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Create Note"
-            style={styles.iconBtn}
-          >
-            <Ionicons name="create-outline" size={19} color={colors.textPrimary} />
-          </Pressable>
+          <View style={styles.topBarRightActions}>
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                setNoteToEdit(null);
+                setManualModalVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Create Note"
+              style={styles.iconBtn}
+            >
+              <Ionicons name="create-outline" size={19} color={colors.textPrimary} />
+            </Pressable>
+
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                setProfileModalReason("default");
+                setProfileModalVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="User Profile and Credits"
+              style={[
+                styles.profilePillBtn,
+                !isAuthenticated && guestCredits <= 0 && styles.profilePillExhausted,
+              ]}
+            >
+              {isAuthenticated ? (
+                <View style={styles.userAvatarCircle}>
+                  <Text style={styles.userAvatarInitial}>
+                    {(user?.displayName || user?.email || "U").charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.guestCreditRow}>
+                  <Ionicons
+                    name={guestCredits <= 0 ? "lock-closed" : "sparkles"}
+                    size={11}
+                    color={guestCredits <= 0 ? "#EF4444" : "#F59E0B"}
+                  />
+                  <Text
+                    style={[
+                      styles.guestCreditText,
+                      guestCredits <= 0 && styles.guestCreditTextExhausted,
+                    ]}
+                  >
+                    {guestCredits}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
         </View>
 
         {/* Swipable Hero Metric Container (Words Spoken, Time Saved, Weeks, WPM) */}
@@ -531,6 +584,10 @@ export default function HomeScreen() {
         onStartRecording={startRecording}
         onStopRecording={stopRecording}
         onCancelRecording={cancelRecording}
+        onCreditExhausted={() => {
+          setProfileModalReason("credit_limit");
+          setProfileModalVisible(true);
+        }}
         onOpenManualNote={() => {
           setNoteToEdit(null);
           setManualModalVisible(true);
@@ -567,6 +624,13 @@ export default function HomeScreen() {
         }}
         onSave={handleSaveManualNote}
       />
+
+      {/* User Profile, Google Sign-In & 3-Credit Exhaustion Modal */}
+      <UserProfileModal
+        visible={profileModalVisible}
+        reason={profileModalReason}
+        onClose={() => setProfileModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -596,6 +660,53 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  topBarRightActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  profilePillBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 36,
+    height: 36,
+  },
+  profilePillExhausted: {
+    borderColor: "rgba(239, 68, 68, 0.4)",
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
+  },
+  userAvatarCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.heroOrange,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  userAvatarInitial: {
+    fontSize: 12,
+    fontFamily: fonts.bodySemiBold,
+    color: "#FFFFFF",
+  },
+  guestCreditRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  guestCreditText: {
+    fontSize: 12,
+    fontFamily: fonts.displayMedium,
+    color: "#F59E0B",
+  },
+  guestCreditTextExhausted: {
+    color: "#EF4444",
   },
   brandTitleRow: {
     flexDirection: "row",
