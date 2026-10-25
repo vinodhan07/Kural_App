@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   Share,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -329,7 +330,7 @@ export default function HomeScreen() {
 
   const [todayHeader] = useState(() => formatDateGroup(Date.now()));
   const [selectedCategory, setSelectedCategory] = useState<"All" | NoteCategory>("All");
-  const [sessionMode, setSessionMode] = useState<SessionMode>("quick_clean");
+  const [sessionMode] = useState<SessionMode>("quick_clean");
 
   // Filtered voice notes
   const filteredNotes = useMemo(() => {
@@ -391,11 +392,15 @@ export default function HomeScreen() {
               ]}
             >
               {isAuthenticated ? (
-                <View style={styles.userAvatarCircle}>
-                  <Text style={styles.userAvatarInitial}>
-                    {(user?.displayName || user?.email || "U").charAt(0).toUpperCase()}
-                  </Text>
-                </View>
+                user?.avatarUrl ? (
+                  <Image source={{ uri: user.avatarUrl }} style={styles.topBarAvatarImage} />
+                ) : (
+                  <View style={styles.userAvatarCircle}>
+                    <Text style={styles.userAvatarInitial}>
+                      {(user?.displayName || user?.email || "U").charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )
               ) : (
                 <View style={styles.guestCreditRow}>
                   <Ionicons
@@ -568,19 +573,12 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* Floating Dictation Capsule */}
+      {/* Floating Dictation Capsule (Clean Centered Voice Capsule) */}
       <FloatingDictationCapsule
         isRecording={isRecording}
         isTranscribing={isTranscribing || isTransforming}
         recordingDurationSeconds={recordingDurationSeconds}
-        sessionMode={sessionMode}
-        onSelectSessionMode={(mode) => setSessionMode(mode)}
-        onCycleSessionMode={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          const modes: SessionMode[] = ["quick_clean", "action", "meeting", "learning"];
-          const nextIdx = (modes.indexOf(sessionMode) + 1) % modes.length;
-          setSessionMode(modes[nextIdx]);
-        }}
+        sessionMode="quick_clean"
         onStartRecording={startRecording}
         onStopRecording={stopRecording}
         onCancelRecording={cancelRecording}
@@ -629,6 +627,7 @@ export default function HomeScreen() {
       <UserProfileModal
         visible={profileModalVisible}
         reason={profileModalReason}
+        totalWords={insights?.totalWords ?? 0}
         onClose={() => setProfileModalVisible(false)}
       />
     </SafeAreaView>
@@ -689,6 +688,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.heroOrange,
     alignItems: "center",
     justifyContent: "center",
+  },
+  topBarAvatarImage: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
   },
   userAvatarInitial: {
     fontSize: 12,

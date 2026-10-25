@@ -7,6 +7,7 @@ import {
   verifyEmailOtp,
   signUserToken,
 } from "../services/authService.js";
+import { sendOtpEmail } from "../services/emailService.js";
 
 export const authRouter = Router();
 
@@ -16,13 +17,25 @@ export const authRouter = Router();
  */
 authRouter.post("/google", async (req: Request, res: Response): Promise<void> => {
   try {
-    const { idToken } = req.body;
-    if (!idToken || typeof idToken !== "string") {
-      res.status(400).json({ error: { message: "idToken is required" } });
+    const { idToken, userProfile } = req.body;
+    let user;
+
+    if (idToken && typeof idToken === "string") {
+      user = await verifyGoogleToken(idToken);
+    } else if (userProfile && typeof userProfile.email === "string" && userProfile.email.includes("@")) {
+      user = {
+        id: userProfile.id || `usr_google_${Date.now()}`,
+        email: userProfile.email,
+        displayName: userProfile.displayName || userProfile.email.split("@")[0] || "Google Member",
+        avatarUrl: userProfile.avatarUrl || null,
+        provider: "google" as const,
+        createdAt: Date.now(),
+      };
+    } else {
+      res.status(400).json({ error: { message: "Valid Google ID token or user profile is required" } });
       return;
     }
 
-    const user = await verifyGoogleToken(idToken);
     const token = signUserToken(user);
 
     res.json({
@@ -53,17 +66,17 @@ authRouter.post("/otp/send", async (req: Request, res: Response): Promise<void> 
     }
 
     const code = generateEmailOtp(email);
+    await sendOtpEmail({ to: email, code });
 
     res.json({
       success: true,
       data: {
-        message: "Verification code sent to email",
-        // In dev mode, return code to facilitate local testing
-        ...(env.NODE_ENV !== "production" ? { devCode: code } : {}),
+        message: "Verification code sent to your email",
       },
     });
   } catch (error) {
-    res.status(500).json({
+    const isCooldown = error instanceof Error && error.message.includes("wait");
+    res.status(isCooldown ? 429 : 500).json({
       error: { message: error instanceof Error ? error.message : "Failed to generate code" },
     });
   }

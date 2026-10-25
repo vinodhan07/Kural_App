@@ -16,12 +16,12 @@ Provide a crisp 1-sentence headline summary.
 `,
   action: `
 Analyze the speech for actionable tasks, commitments, reminders, and to-do items.
-Extract every task into a clean imperative sentence in the "actionItems" array (e.g., "Send project proposal to Sarah by 2 PM").
+Extract each task into a clean imperative sentence in the "actionItems" array (maximum 8-10 actionable tasks, e.g., "Send project proposal to Sarah by 2 PM").
 Clean the text, remove filler words, and set category to "Tasks" or "Work".
 `,
   meeting: `
 Structure the speech as a meeting recap.
-Extract key discussion topics into "keyPoints" and assigned deliverables or decisions into "actionItems".
+Extract key discussion topics into "keyPoints" (maximum 6-8 points) and assigned deliverables or decisions into "actionItems" (maximum 6-8 tasks).
 Clean the text and set category to "Work".
 `,
   learning: `

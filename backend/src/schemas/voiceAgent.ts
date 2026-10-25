@@ -24,8 +24,8 @@ export const VoiceAgentOutputSchema = z.object({
   summary: z.string().describe("1-sentence executive headline of the speech"),
   mode: SessionModeSchema,
   category: VoiceCategorySchema,
-  actionItems: z.array(z.string()).default([]).describe("Extracted checkable task items"),
-  keyPoints: z.array(z.string()).default([]).describe("Key takeaways or bullet points"),
+  actionItems: z.array(z.string()).max(12).default([]).describe("Extracted checkable task items (up to 12)"),
+  keyPoints: z.array(z.string()).max(12).default([]).describe("Key takeaways or bullet points (up to 12)"),
   wordsSpoken: z.number().int().nonnegative(),
   rawText: z.string().describe("Original verbatim transcription from Whisper"),
 });

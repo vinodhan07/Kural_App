@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
   View,
   Text,
@@ -22,7 +22,6 @@ import Animated, {
 
 import { colors, fonts, radii, spacing } from "@/theme";
 import { SessionMode } from "@/services/transcriptionService";
-import ModePickerModal from "@/components/ModePickerModal";
 import { useAuth } from "@/context/AuthContext";
 
 interface FloatingDictationCapsuleProps {
@@ -68,55 +67,6 @@ const WaveformBar: React.FC<{ delay: number; heightMultiplier: number }> = ({
   return <Animated.View style={[styles.waveformBar, animatedStyle]} />;
 };
 
-const MODE_METAS: Record<
-  SessionMode,
-  {
-    label: string;
-    shortLabel: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    color: string;
-    textColor: string;
-    borderColor: string;
-    bgColor: string;
-  }
-> = {
-  quick_clean: {
-    label: "Clean Speech",
-    shortLabel: "Clean",
-    icon: "sparkles",
-    color: "#38BDF8",
-    textColor: "#38BDF8",
-    borderColor: "#0284C7",
-    bgColor: "rgba(2, 132, 199, 0.15)",
-  },
-  action: {
-    label: "Task List",
-    shortLabel: "Tasks",
-    icon: "checkbox-outline",
-    color: "#34D399",
-    textColor: "#34D399",
-    borderColor: "#059669",
-    bgColor: "rgba(5, 150, 105, 0.15)",
-  },
-  meeting: {
-    label: "Meeting Notes",
-    shortLabel: "Meeting",
-    icon: "people-outline",
-    color: "#FBBF24",
-    textColor: "#FBBF24",
-    borderColor: "#D97706",
-    bgColor: "rgba(217, 119, 6, 0.15)",
-  },
-  learning: {
-    label: "Study Concept",
-    shortLabel: "Learn",
-    icon: "bulb-outline",
-    color: "#A78BFA",
-    textColor: "#A78BFA",
-    borderColor: "#7C3AED",
-    bgColor: "rgba(124, 58, 237, 0.15)",
-  },
-};
 
 export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> = ({
   isRecording,
@@ -134,8 +84,6 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
   "use no memo";
 
   const { isAuthenticated, guestCredits } = useAuth();
-  const [modeModalVisible, setModeModalVisible] = useState(false);
-  const currentModeMeta = MODE_METAS[sessionMode] ?? MODE_METAS.quick_clean;
   const pulseAnim = useSharedValue(1);
   const idleBreathAnim = useSharedValue(1);
   const pressScale = useSharedValue(1);
@@ -261,44 +209,6 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
           exiting={FadeOut.duration(200)}
           style={styles.idleRow}
         >
-          {/* AI Mode Selector Toggle Button */}
-          {(onSelectSessionMode || onCycleSessionMode) && (
-            <TouchableOpacity
-              style={[
-                styles.modeToggleBtn,
-                {
-                  borderColor: currentModeMeta.borderColor,
-                  backgroundColor: currentModeMeta.bgColor,
-                },
-              ]}
-              onPress={() => {
-                if (onSelectSessionMode) {
-                  setModeModalVisible(true);
-                } else if (onCycleSessionMode) {
-                  onCycleSessionMode();
-                }
-              }}
-              onLongPress={() => {
-                if (onCycleSessionMode) {
-                  onCycleSessionMode();
-                }
-              }}
-              activeOpacity={0.8}
-              accessibilityLabel={`AI Mode: ${currentModeMeta.label}. Tap to choose mode`}
-            >
-              <Ionicons name={currentModeMeta.icon} size={15} color={currentModeMeta.color} />
-              <Text style={[styles.modeToggleText, { color: currentModeMeta.textColor }]}>
-                {currentModeMeta.shortLabel}
-              </Text>
-              <Ionicons
-                name="chevron-down"
-                size={10}
-                color={currentModeMeta.color}
-                style={{ opacity: 0.7 }}
-              />
-            </TouchableOpacity>
-          )}
-
           {/* Main Floating Mic Capsule with Perpetual Breathing & Spring Press */}
           <Animated.View style={capsulePressStyle}>
             <TouchableOpacity
@@ -344,7 +254,7 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
                     !isAuthenticated && guestCredits <= 0 && { color: "#F87171" },
                   ]}
                 >
-                  {currentModeMeta.shortLabel} · {isAuthenticated ? "Unlimited" : `${guestCredits} free left`}
+                  {isAuthenticated ? "Unlimited Voice AI" : `${guestCredits} free left`} · Speak freely
                 </Text>
               </View>
             </TouchableOpacity>
@@ -360,16 +270,6 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
             <Ionicons name="create-outline" size={20} color={colors.accent} />
           </TouchableOpacity>
         </Animated.View>
-      )}
-
-      {/* Session Mode Selector Modal */}
-      {onSelectSessionMode && (
-        <ModePickerModal
-          visible={modeModalVisible}
-          currentMode={sessionMode}
-          onClose={() => setModeModalVisible(false)}
-          onSelect={(mode) => onSelectSessionMode(mode)}
-        />
       )}
     </View>
   );

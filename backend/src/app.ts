@@ -7,10 +7,18 @@ import { globalErrorHandler } from "./middlewares/errorHandler.js";
 
 export const app = express();
 
+// Security Headers (nosniff, frame denial, XSS protection)
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-XSS-Protection", "1; mode=block");
+  next();
+});
+
 // Middlewares
 app.use(cors({ origin: "*" })); // Permissive for Expo Go and local dev
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
 // Route registrations
 app.use("/api", healthRouter);

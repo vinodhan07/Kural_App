@@ -17,6 +17,11 @@ const EnvSchema = z.object({
   GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required"),
   JWT_SECRET: z.string().default("myvoice-jwt-secret-key-prod-9948271638"),
   GOOGLE_CLIENT_ID: z.string().optional(),
+  SMTP_HOST: z.string().default("smtp.gmail.com"),
+  SMTP_PORT: z.string().default("465").transform((val) => parseInt(val, 10)),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

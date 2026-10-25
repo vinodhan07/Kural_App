@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
 import { NoteCategory } from "@/constants/categories";
 
@@ -22,6 +23,12 @@ export class TranscriptionError extends Error {
 }
 
 function getBackendUrl(): string {
+  if (__DEV__) {
+    if (Platform.OS === "web") {
+      return "http://localhost:5000";
+    }
+    return "http://192.168.1.5:5000";
+  }
   const url = process.env.EXPO_PUBLIC_BACKEND_URL;
   if (!url) {
     throw new TranscriptionError(
@@ -40,17 +47,37 @@ export async function processVoiceWithAgent(
   const backendBaseUrl = getBackendUrl();
   const endpoint = `${backendBaseUrl}/api/v1/agent/process`;
 
-  let uploadResult;
+  let uploadStatus: number;
+  let responseText: string;
+
   try {
-    uploadResult = await uploadAsync(endpoint, fileUri, {
-      uploadType: FileSystemUploadType.MULTIPART,
-      fieldName: "audio",
-      mimeType: "audio/m4a",
-      parameters: {
-        mode,
-        ...(vocabularyPrompt ? { prompt: vocabularyPrompt } : {}),
-      },
-    });
+    if (Platform.OS === "web") {
+      const audioBlob = await (await fetch(fileUri)).blob();
+      const formData = new FormData();
+      formData.append("audio", audioBlob, "recording.m4a");
+      formData.append("mode", mode);
+      if (vocabularyPrompt) {
+        formData.append("prompt", vocabularyPrompt);
+      }
+      const res = await fetch(endpoint, {
+        method: "POST",
+        body: formData,
+      });
+      uploadStatus = res.status;
+      responseText = await res.text();
+    } else {
+      const uploadResult = await uploadAsync(endpoint, fileUri, {
+        uploadType: FileSystemUploadType.MULTIPART,
+        fieldName: "audio",
+        mimeType: "audio/m4a",
+        parameters: {
+          mode,
+          ...(vocabularyPrompt ? { prompt: vocabularyPrompt } : {}),
+        },
+      });
+      uploadStatus = uploadResult.status;
+      responseText = uploadResult.body;
+    }
   } catch (networkError: unknown) {
     const reason =
       networkError instanceof Error ? networkError.message : String(networkError);
@@ -60,10 +87,10 @@ export async function processVoiceWithAgent(
     );
   }
 
-  if (uploadResult.status < 200 || uploadResult.status >= 300) {
-    let errorMessage = `Server returned ${uploadResult.status}`;
+  if (uploadStatus < 200 || uploadStatus >= 300) {
+    let errorMessage = `Server returned ${uploadStatus}`;
     try {
-      const parsedBody = JSON.parse(uploadResult.body);
+      const parsedBody = JSON.parse(responseText);
       if (parsedBody?.error?.message) {
         errorMessage = parsedBody.error.message;
       }
@@ -75,7 +102,7 @@ export async function processVoiceWithAgent(
 
   let json;
   try {
-    json = JSON.parse(uploadResult.body);
+    json = JSON.parse(responseText);
   } catch {
     throw new TranscriptionError(
       "Received invalid JSON from voice backend",

@@ -2,6 +2,7 @@
   "expo": {
     "name": "My Voice",
     "slug": "my-voice",
+    "owner": "vinodhan",
     "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -28,7 +29,7 @@
       "package": "com.vinodhan.myvoice"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -50,7 +51,8 @@
       ],
       "expo-asset",
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": true,

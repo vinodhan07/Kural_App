@@ -11,7 +11,9 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://food-recipie-application-with-ai.onrender.com"
+        "EXPO_PUBLIC_BACKEND_URL": "https://food-recipie-application-with-ai.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB": "907427532287-hnudkc3c2a28f4kqgsbjd18pfbfu043q.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID": "907427532287-ooqjvsns7rcv290ltsnl1s4si9f9mvmn.apps.googleusercontent.com"
       },
       "android": {
         "buildType": "apk"
@@ -20,7 +22,9 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://food-recipie-application-with-ai.onrender.com"
+        "EXPO_PUBLIC_BACKEND_URL": "https://food-recipie-application-with-ai.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB": "907427532287-hnudkc3c2a28f4kqgsbjd18pfbfu043q.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID": "907427532287-ooqjvsns7rcv290ltsnl1s4si9f9mvmn.apps.googleusercontent.com"
       }
     }
   },

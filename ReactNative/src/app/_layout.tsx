@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,13 +13,32 @@ import { Newsreader_500Medium } from "@expo-google-fonts/newsreader";
 
 import { colors } from "@/theme";
 import { AnimatedLogoSplash } from "@/components/AnimatedLogoSplash";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-  const [showSplashAnimation, setShowSplashAnimation] = useState(true);
+function RootNavigationContent() {
+  const { isAuthenticated, isGuestSession, isLoading } = useAuth();
 
+  // Show login landing if not authenticated and not in an active guest session
+  const showLoginLanding = !isAuthenticated && !isGuestSession;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      />
+      {showLoginLanding && !isLoading && (
+        <AnimatedLogoSplash />
+      )}
+    </View>
+  );
+}
+
+export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
@@ -42,19 +61,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        {showSplashAnimation && (
-          <AnimatedLogoSplash
-            onFinish={() => setShowSplashAnimation(false)}
-          />
-        )}
-      </View>
+      <RootNavigationContent />
     </AuthProvider>
   );
 }

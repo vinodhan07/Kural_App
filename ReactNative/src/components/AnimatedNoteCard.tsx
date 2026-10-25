@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
@@ -7,6 +7,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 
 import { VoiceNote, SessionMode } from "@/services/noteStorage";
@@ -128,6 +129,16 @@ export const AnimatedNoteCard: React.FC<AnimatedNoteCardProps> = ({
   const progressRatio = actionItems.length > 0 ? completedCount / actionItems.length : 0;
   const keyPoints = note.keyPoints ?? [];
 
+  const progressWidth = useSharedValue(progressRatio);
+
+  useEffect(() => {
+    progressWidth.value = withTiming(progressRatio, { duration: 250 });
+  }, [progressRatio, progressWidth]);
+
+  const animatedProgressStyle = useAnimatedStyle(() => ({
+    width: `${Math.round(progressWidth.value * 100)}%`,
+  }));
+
   return (
     <Animated.View
       entering={FadeInDown.springify()
@@ -218,10 +229,10 @@ export const AnimatedNoteCard: React.FC<AnimatedNoteCardProps> = ({
 
               {/* Progress Line */}
               <View style={styles.progressBarTrack}>
-                <View
+                <Animated.View
                   style={[
                     styles.progressBarFill,
-                    { width: `${Math.round(progressRatio * 100)}%` },
+                    animatedProgressStyle,
                   ]}
                 />
               </View>

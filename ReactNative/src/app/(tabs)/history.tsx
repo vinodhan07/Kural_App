@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  ScrollView,
   Pressable,
   Share,
   Alert,
@@ -34,17 +33,9 @@ import ModePickerModal from "@/components/ModePickerModal";
 import { ManualNoteModal } from "@/components/ManualNoteModal";
 import { VoiceNoteModal } from "@/components/VoiceNoteModal";
 
-const MODES_LIST: { id: SessionMode; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { id: "action", label: "Tasks", icon: "checkbox-outline", color: "#059669" },
-  { id: "quick_clean", label: "Clean", icon: "sparkles", color: "#0284C7" },
-  { id: "meeting", label: "Meeting", icon: "people-outline", color: "#D97706" },
-  { id: "learning", label: "Learn", icon: "bulb-outline", color: "#7C3AED" },
-];
-
 export default function NotesHistoryScreen() {
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilterSelection>("All");
-  const [selectedMode, setSelectedMode] = useState<"All" | SessionMode>("All");
   const [categoryPickerNote, setCategoryPickerNote] = useState<VoiceNote | null>(null);
   const [modePickerNote, setModePickerNote] = useState<VoiceNote | null>(null);
   const [manualModalVisible, setManualModalVisible] = useState(false);
@@ -72,11 +63,9 @@ export default function NotesHistoryScreen() {
 
   const filteredNotes = useMemo(() => {
     return notes.filter((n) => {
-      const matchCat = selectedCategory === "All" || n.category === selectedCategory;
-      const matchMode = selectedMode === "All" || n.mode === selectedMode;
-      return matchCat && matchMode;
+      return selectedCategory === "All" || n.category === selectedCategory;
     });
-  }, [notes, selectedCategory, selectedMode]);
+  }, [notes, selectedCategory]);
 
   async function copyNote(text: string) {
     await Clipboard.setStringAsync(text);
@@ -221,81 +210,18 @@ export default function NotesHistoryScreen() {
               accessibilityLabel="Add new note"
             >
               <Ionicons name="add" size={18} color={colors.accent} />
-              <Text style={styles.addNoteBtnText}>+ Note</Text>
+              <Text style={styles.addNoteBtnText}>Note</Text>
             </Pressable>
           </View>
         </View>
       </View>
 
-      {/* Category Filter Pills (No search box) */}
+      {/* Single Major Category Filter Pills */}
       <CategoryFilterBar
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         counts={categoryCounts}
       />
-
-      {/* Mode Structure Filter Bar (VibeMove Styled) */}
-      <View style={styles.modeFilterContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.modeFilterScroll}
-        >
-          <Pressable
-            style={[
-              styles.modeFilterChip,
-              selectedMode === "All" && styles.modeFilterChipActive,
-            ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setSelectedMode("All");
-            }}
-          >
-            <Text
-              style={[
-                styles.modeFilterChipText,
-                selectedMode === "All" && styles.modeFilterChipTextActive,
-              ]}
-            >
-              All Modes
-            </Text>
-          </Pressable>
-
-          {MODES_LIST.map((m) => {
-            const isActive = selectedMode === m.id;
-            return (
-              <Pressable
-                key={m.id}
-                style={[
-                  styles.modeFilterChip,
-                  isActive && {
-                    backgroundColor: m.color,
-                    borderColor: m.color,
-                  },
-                ]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSelectedMode(isActive ? "All" : m.id);
-                }}
-              >
-                <Ionicons
-                  name={m.icon}
-                  size={12}
-                  color={isActive ? "#FFFFFF" : m.color}
-                />
-                <Text
-                  style={[
-                    styles.modeFilterChipText,
-                    isActive && styles.modeFilterChipTextActive,
-                  ]}
-                >
-                  {m.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
 
       {/* Notes List */}
       <FlatList
@@ -610,37 +536,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: 12,
     color: colors.accent,
-  },
-  modeFilterContainer: {
-    marginBottom: spacing.xs,
-  },
-  modeFilterScroll: {
-    paddingHorizontal: 20,
-    gap: 8,
-    paddingVertical: 4,
-  },
-  modeFilterChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-  },
-  modeFilterChipActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  modeFilterChipText: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  modeFilterChipTextActive: {
-    fontFamily: fonts.bodyMedium,
-    color: "#FFFFFF",
   },
 });

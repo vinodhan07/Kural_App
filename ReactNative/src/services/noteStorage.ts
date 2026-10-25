@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import { DEFAULT_CATEGORY, isValidCategory, NoteCategory } from "@/constants/categories";
 import { deleteAudioFile } from "./audioStorage";
 import { getDb } from "./db";
@@ -145,13 +146,13 @@ export async function saveNote(
     text = optionsOrText;
   }
 
-  // Normalize action items into structured objects
-  const finalActionItems: ActionItem[] = rawActionItems.map((item, idx) => {
+  // Normalize action items into structured objects with immutable UUIDs
+  const finalActionItems: ActionItem[] = rawActionItems.map((item) => {
     if (typeof item === "string") {
-      return { id: `act_${createdAt}_${idx}`, text: item, completed: false };
+      return { id: `act_${Crypto.randomUUID()}`, text: item, completed: false };
     }
     return {
-      id: item.id || `act_${createdAt}_${idx}`,
+      id: item.id || `act_${Crypto.randomUUID()}`,
       text: item.text,
       completed: Boolean(item.completed),
     };
@@ -249,24 +250,30 @@ export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> 
 
 export async function toggleActionItem(noteId: number, itemId: string): Promise<VoiceNote | null> {
   const db = await getDb();
-  const row = await db.getFirstAsync<NoteRow>("SELECT * FROM notes WHERE id = ?", noteId);
-  if (!row) return null;
+  let updatedNote: VoiceNote | null = null;
 
-  const items = parseActionItems(row.action_items);
-  const updatedItems = items.map((item) =>
-    item.id === itemId ? { ...item, completed: !item.completed } : item
-  );
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<NoteRow>("SELECT * FROM notes WHERE id = ?", noteId);
+    if (!row) return;
 
-  await db.runAsync(
-    "UPDATE notes SET action_items = ? WHERE id = ?",
-    JSON.stringify(updatedItems),
-    noteId
-  );
+    const items = parseActionItems(row.action_items);
+    const updatedItems = items.map((item) =>
+      item.id === itemId ? { ...item, completed: !item.completed } : item
+    );
 
-  return {
-    ...mapRowToVoiceNote(row),
-    actionItems: updatedItems,
-  };
+    await db.runAsync(
+      "UPDATE notes SET action_items = ? WHERE id = ?",
+      JSON.stringify(updatedItems),
+      noteId
+    );
+
+    updatedNote = {
+      ...mapRowToVoiceNote(row),
+      actionItems: updatedItems,
+    };
+  });
+
+  return updatedNote;
 }
 
 export async function updateNoteMode(
