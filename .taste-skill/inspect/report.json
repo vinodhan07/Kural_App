@@ -1,0 +1,2648 @@
+{
+ "url": "landing-page/index.html",
+ "at": "2026-10-25T16:55:01.180Z",
+ "allow": [],
+ "viewports": [
+  {
+   "width": 1440,
+   "height": 900,
+   "load": "load",
+   "screens": 7,
+   "filled": [
+    0.44,
+    0.42,
+    0.34,
+    0.41,
+    0.27,
+    0.58,
+    0.78
+   ],
+   "motion": {
+    "elements": 64,
+    "css": 48,
+    "transitions": 16,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "page": {
+     "height": 5612,
+     "screens": 6.2,
+     "words": 446,
+     "img": 6,
+     "video": 0,
+     "canvas": 0,
+     "svg": 8,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 4,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "studio-audio-jpg.jpg",
+      "audio-signal-png.png",
+      "?size=240x240&margin=0&data=https%3A%2F%2Fexpo.d",
+      "audio-recorder-jpg.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "chars": 33,
+     "lines": 2,
+     "size": 72,
+     "vw": 5,
+     "font": "Gambarino",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 1,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "left",
+     "widthRatio": 0.4,
+     "top": 160,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "lines": 2,
+     "size": 72,
+     "font": "Gambarino"
+    },
+    "headings": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "words": 6,
+      "chars": 33,
+      "lines": 2,
+      "size": 72,
+      "vw": 5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 160,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Speaking at 145 WPM is 3.6× faster than thumb-typing. Transcribed in under 0.8 seconds by local Whisper, 100% offline with zero cloud latency.",
+      "words": 23,
+      "chars": 142,
+      "lines": 2,
+      "size": 32,
+      "vw": 2.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.68,
+      "top": 1002,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Four modes for every kind of thought.",
+      "words": 7,
+      "chars": 37,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.79,
+      "top": 1272,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Up and running in under a minute.",
+      "words": 7,
+      "chars": 33,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.79,
+      "top": 2453,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "First you download the direct APK.",
+      "words": 6,
+      "chars": 34,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 2580,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Then you allow install in browser.",
+      "words": 6,
+      "chars": 34,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.4,
+      "top": 2700,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "You speak your mind freely.",
+      "words": 5,
+      "chars": 27,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.4,
+      "top": 2819,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Your notes stay local forever.",
+      "words": 5,
+      "chars": 30,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.4,
+      "top": 2939,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start with a single scan.",
+      "words": 5,
+      "chars": 25,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.34,
+      "top": 3335,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Good questions. Clear answers.",
+      "words": 4,
+      "chars": 30,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.79,
+      "top": 3918,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Is My Voice free to use?",
+      "words": 6,
+      "chars": 24,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 4046,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Why an APK instead of the store?",
+      "words": 7,
+      "chars": 32,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 4161,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Is my voice data private?",
+      "words": 5,
+      "chars": 25,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 4276,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Which devices are supported?",
+      "words": 4,
+      "chars": 28,
+      "lines": 1,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.38,
+      "top": 4417,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start dictating at the speed of thought.",
+      "words": 7,
+      "chars": 40,
+      "lines": 2,
+      "size": 36,
+      "vw": 2.5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.2,
+      "top": 4738,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "MY VOICE",
+      "words": 2,
+      "chars": 8,
+      "lines": 1,
+      "size": 72,
+      "vw": 5,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.6,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 1,
+      "top": 5449,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 16,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 1,
+     "centered": 2,
+     "medianWords": 6,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "General Sans",
+       "share": 0.67,
+       "mono": false
+      },
+      {
+       "family": "Gambarino",
+       "share": 0.32,
+       "mono": false
+      },
+      {
+       "family": "Arial",
+       "share": 0.01,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      13,
+      16,
+      20,
+      32,
+      36,
+      72
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "General Sans",
+      "size": 16,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 8.9
+     },
+     "measureChars": 57,
+     "max": {
+      "size": 72,
+      "vw": 5,
+      "font": "Gambarino",
+      "text": "Think out loud."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.05,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafafa",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fafafa",
+       "top": 0,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.98
+       }
+      },
+      {
+       "color": "#f3f5f4",
+       "top": 3210,
+       "hsl": {
+        "h": 150,
+        "s": 0.09,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#111827",
+       "top": 5114,
+       "hsl": {
+        "h": 221,
+        "s": 0.39,
+        "l": 0.11
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#374151",
+       "share": 0.62
+      },
+      {
+       "color": "#111827",
+       "share": 0.27
+      },
+      {
+       "color": "#9ca3af",
+       "share": 0.06
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.04
+      },
+      {
+       "color": "#f9fafb",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#111827",
+      "hsl": {
+       "h": 221,
+       "s": 0.39,
+       "l": 0.11
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 5,
+     "inHero": 3,
+     "radius": 8,
+     "height": 58,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Download APK",
+      "Download Android APK (Free v1.5)",
+      "Pause memo 00:21"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 8,
+     "boxRadius": 14,
+     "squareMedia": 1,
+     "roundedMedia": 2,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 1400
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.11
+     }
+    ],
+    "nav": {
+     "links": 7,
+     "fixed": true,
+     "height": 80,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "gambarino",
+     "general sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 1440,
+     "h": 900
+    },
+    "pageH": 5612,
+    "margins": {
+     "left": 152,
+     "right": 158
+    },
+    "sections": [
+     {
+      "sel": "section.hero.page-width",
+      "tag": "section",
+      "top": 80,
+      "height": 822,
+      "words": 84,
+      "media": 1,
+      "middle": 90,
+      "heading": {
+       "text": "Think out loud.",
+       "size": 72,
+       "tag": "h1"
+      },
+      "left": 152,
+      "right": 228,
+      "textLeft": 152,
+      "textRight": 233,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#stats.stats-prose-section.page-width",
+      "tag": "section",
+      "top": 902,
+      "height": 280,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Speaking at",
+       "size": 32,
+       "tag": "p"
+      },
+      "left": 152,
+      "right": 333,
+      "textLeft": 152,
+      "textRight": 333,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#features.features-section.page-width",
+      "tag": "section",
+      "top": 1182,
+      "height": 769,
+      "words": 71,
+      "media": 0,
+      "middle": 454,
+      "heading": {
+       "text": "Four modes for",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 152,
+      "right": 188,
+      "textLeft": 152,
+      "textRight": 712,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.signal-band.page-width",
+      "tag": "section",
+      "top": 1952,
+      "height": 411,
+      "words": 0,
+      "media": 1,
+      "middle": 0,
+      "heading": null,
+      "left": 270,
+      "right": 270,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how-it-works.stepped-section.page-width",
+      "tag": "section",
+      "top": 2363,
+      "height": 758,
+      "words": 70,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Up and running",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 152,
+      "right": 448,
+      "textLeft": 152,
+      "textRight": 448,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#install.install-media-section.page-width",
+      "tag": "section",
+      "top": 3120,
+      "height": 708,
+      "words": 27,
+      "media": 2,
+      "middle": 212,
+      "heading": {
+       "text": "Start with a",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 200,
+      "right": 258,
+      "textLeft": 200,
+      "textRight": 850,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.faq-beside-section.page-width",
+      "tag": "section",
+      "top": 3828,
+      "height": 766,
+      "words": 118,
+      "media": 0,
+      "middle": 141,
+      "heading": {
+       "text": "Good questions.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 152,
+      "right": 185,
+      "textLeft": 152,
+      "textRight": 185,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.cta-statement-section.page-width",
+      "tag": "section",
+      "top": 4594,
+      "height": 520,
+      "words": 21,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Start dictating at",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 574,
+      "right": 574,
+      "textLeft": 574,
+      "textRight": 574,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.footer-monumental-section",
+      "tag": "footer",
+      "top": 5114,
+      "height": 498,
+      "words": 35,
+      "media": 0,
+      "middle": 141,
+      "heading": {
+       "text": "MY VOICE",
+       "size": 72,
+       "tag": "span"
+      },
+      "left": 152,
+      "right": 152,
+      "textLeft": 152,
+      "textRight": 152,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "size": 72,
+      "top": 160,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 152,
+      "n": 15
+     },
+     {
+      "x": 188,
+      "n": 6
+     },
+     {
+      "x": 744,
+      "n": 4
+     },
+     {
+      "x": 200,
+      "n": 3
+     },
+     {
+      "x": 267,
+      "n": 2
+     },
+     {
+      "x": 382,
+      "n": 2
+     },
+     {
+      "x": 498,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 34,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0.15,
+    "voidBox": {
+     "x": 780,
+     "y": 600,
+     "w": 660,
+     "h": 300
+    }
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 768,
+   "height": 1024,
+   "load": "load",
+   "screens": 7,
+   "filled": [
+    0.64,
+    0.45,
+    0.63,
+    0.57,
+    0.44,
+    0.66,
+    0.77
+   ],
+   "motion": {
+    "elements": 64,
+    "css": 48,
+    "transitions": 16,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "page": {
+     "height": 6466,
+     "screens": 6.3,
+     "words": 446,
+     "img": 6,
+     "video": 0,
+     "canvas": 0,
+     "svg": 8,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 4,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "studio-audio-jpg.jpg",
+      "audio-signal-png.png",
+      "?size=240x240&margin=0&data=https%3A%2F%2Fexpo.d",
+      "audio-recorder-jpg.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "chars": 33,
+     "lines": 2,
+     "size": 72,
+     "vw": 9.4,
+     "font": "Gambarino",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 1,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.92,
+     "top": 160,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "lines": 2,
+     "size": 72,
+     "font": "Gambarino"
+    },
+    "headings": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "words": 6,
+      "chars": 33,
+      "lines": 2,
+      "size": 72,
+      "vw": 9.4,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 160,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Speaking at 145 WPM is 3.6× faster than thumb-typing. Transcribed in under 0.8 seconds by local Whisper, 100% offline with zero cloud latency.",
+      "words": 23,
+      "chars": 142,
+      "lines": 3,
+      "size": 32,
+      "vw": 4.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.02,
+      "leading": 1.25,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1523,
+      "tag": "p",
+      "kind": "statement"
+     },
+     {
+      "text": "Four modes for every kind of thought.",
+      "words": 7,
+      "chars": 37,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 1833,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Up and running in under a minute.",
+      "words": 7,
+      "chars": 33,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 2947,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "First you download the direct APK.",
+      "words": 6,
+      "chars": 34,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "left",
+      "widthRatio": 0.76,
+      "top": 3074,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Then you allow install in browser.",
+      "words": 6,
+      "chars": 34,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.76,
+      "top": 3182,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "You speak your mind freely.",
+      "words": 5,
+      "chars": 27,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.76,
+      "top": 3290,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Your notes stay local forever.",
+      "words": 5,
+      "chars": 30,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.76,
+      "top": 3397,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start with a single scan.",
+      "words": 5,
+      "chars": 25,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.82,
+      "top": 3705,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Good questions. Clear answers.",
+      "words": 4,
+      "chars": 30,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 4648,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Is My Voice free to use?",
+      "words": 6,
+      "chars": 24,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 4775,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Why an APK instead of the store?",
+      "words": 7,
+      "chars": 32,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 4928,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Is my voice data private?",
+      "words": 5,
+      "chars": 25,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 5081,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Which devices are supported?",
+      "words": 4,
+      "chars": 28,
+      "lines": 1,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.92,
+      "top": 5233,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start dictating at the speed of thought.",
+      "words": 7,
+      "chars": 40,
+      "lines": 2,
+      "size": 36,
+      "vw": 4.7,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.38,
+      "top": 5592,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "MY VOICE",
+      "words": 2,
+      "chars": 8,
+      "lines": 1,
+      "size": 72,
+      "vw": 9.4,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.6,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 1,
+      "top": 6303,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 16,
+     "maxLines": 3,
+     "over2Lines": 0,
+     "statements": 1,
+     "centered": 2,
+     "medianWords": 6,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "General Sans",
+       "share": 0.67,
+       "mono": false
+      },
+      {
+       "family": "Gambarino",
+       "share": 0.32,
+       "mono": false
+      },
+      {
+       "family": "Arial",
+       "share": 0.01,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      13,
+      16,
+      20,
+      32,
+      36,
+      72
+     ],
+     "sizeCount": 6,
+     "notLoaded": [],
+     "body": {
+      "font": "General Sans",
+      "size": 16,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 8.9
+     },
+     "measureChars": 70,
+     "max": {
+      "size": 72,
+      "vw": 9.4,
+      "font": "Gambarino",
+      "text": "Think out loud."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.05,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafafa",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fafafa",
+       "top": 0,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.98
+       }
+      },
+      {
+       "color": "#f3f5f4",
+       "top": 848,
+       "hsl": {
+        "h": 150,
+        "s": 0.09,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#111827",
+       "top": 5968,
+       "hsl": {
+        "h": 221,
+        "s": 0.39,
+        "l": 0.11
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#374151",
+       "share": 0.62
+      },
+      {
+       "color": "#111827",
+       "share": 0.27
+      },
+      {
+       "color": "#9ca3af",
+       "share": 0.06
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.04
+      },
+      {
+       "color": "#f9fafb",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#111827",
+      "hsl": {
+       "h": 221,
+       "s": 0.39,
+       "l": 0.11
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 5,
+     "inHero": 3,
+     "radius": 8,
+     "height": 58,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Download APK",
+      "Download Android APK (Free v1.5)",
+      "Pause memo 00:21"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 8,
+     "boxRadius": 14,
+     "squareMedia": 1,
+     "roundedMedia": 2,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": []
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.21
+     }
+    ],
+    "nav": {
+     "links": 7,
+     "fixed": true,
+     "height": 80,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "gambarino",
+     "general sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 768,
+     "h": 1024
+    },
+    "pageH": 6466,
+    "margins": {
+     "left": 32,
+     "right": 32
+    },
+    "sections": [
+     {
+      "sel": "section.hero.page-width",
+      "tag": "section",
+      "top": 80,
+      "height": 1343,
+      "words": 84,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Think out loud.",
+       "size": 72,
+       "tag": "h1"
+      },
+      "left": 32,
+      "right": 32,
+      "textLeft": 32,
+      "textRight": 73,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#stats.stats-prose-section.page-width",
+      "tag": "section",
+      "top": 1423,
+      "height": 320,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Speaking at",
+       "size": 32,
+       "tag": "p"
+      },
+      "left": 32,
+      "right": 58,
+      "textLeft": 32,
+      "textRight": 58,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#features.features-section.page-width",
+      "tag": "section",
+      "top": 1743,
+      "height": 777,
+      "words": 71,
+      "media": 0,
+      "middle": 44,
+      "heading": {
+       "text": "Four modes for",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 68,
+      "textLeft": 32,
+      "textRight": 182,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.signal-band.page-width",
+      "tag": "section",
+      "top": 2520,
+      "height": 337,
+      "words": 0,
+      "media": 1,
+      "middle": 0,
+      "heading": null,
+      "left": 56,
+      "right": 56,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how-it-works.stepped-section.page-width",
+      "tag": "section",
+      "top": 2857,
+      "height": 722,
+      "words": 70,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Up and running",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 126,
+      "textLeft": 32,
+      "textRight": 126,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#install.install-media-section.page-width",
+      "tag": "section",
+      "top": 3579,
+      "height": 980,
+      "words": 27,
+      "media": 2,
+      "middle": 0,
+      "heading": {
+       "text": "Start with a",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 68,
+      "right": 194,
+      "textLeft": 68,
+      "textRight": 310,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.faq-beside-section.page-width",
+      "tag": "section",
+      "top": 4558,
+      "height": 890,
+      "words": 118,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Good questions.",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 32,
+      "right": 36,
+      "textLeft": 32,
+      "textRight": 36,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.cta-statement-section.page-width",
+      "tag": "section",
+      "top": 5448,
+      "height": 520,
+      "words": 21,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Start dictating at",
+       "size": 36,
+       "tag": "h2"
+      },
+      "left": 238,
+      "right": 238,
+      "textLeft": 238,
+      "textRight": 238,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.footer-monumental-section",
+      "tag": "footer",
+      "top": 5968,
+      "height": 498,
+      "words": 35,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "MY VOICE",
+       "size": 72,
+       "tag": "span"
+      },
+      "left": 32,
+      "right": 32,
+      "textLeft": 32,
+      "textRight": 32,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "size": 72,
+      "top": 160,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 32,
+      "n": 19
+     },
+     {
+      "x": 68,
+      "n": 11
+     },
+     {
+      "x": 109,
+      "n": 2
+     },
+     {
+      "x": 147,
+      "n": 2
+     }
+    ],
+    "leftBlocks": 34,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  },
+  {
+   "width": 390,
+   "height": 844,
+   "load": "load",
+   "screens": 9,
+   "filled": [
+    0.63,
+    0.6,
+    0.81,
+    0.46,
+    0.63,
+    0.5,
+    0.57,
+    0.85,
+    0.86
+   ],
+   "motion": {
+    "elements": 64,
+    "css": 48,
+    "transitions": 16,
+    "scripted": 0,
+    "videos": 0,
+    "playingVideos": 0
+   },
+   "metrics": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "page": {
+     "height": 6768,
+     "screens": 8,
+     "words": 434,
+     "img": 6,
+     "video": 0,
+     "canvas": 0,
+     "svg": 8,
+     "sections": 8,
+     "horizontalOverflow": 0,
+     "overflowCulprits": [],
+     "uiFragments": 7,
+     "uiAbuse": false,
+     "realPictures": 3,
+     "videoCount": 0,
+     "uiPictures": 0,
+     "pictureSamples": [
+      "studio-audio-jpg.jpg",
+      "?size=240x240&margin=0&data=https%3A%2F%2Fexpo.d",
+      "audio-recorder-jpg.jpg"
+     ],
+     "blendText": 0,
+     "sideScrollers": 0,
+     "brokenImages": [],
+     "emoji": [],
+     "videosNoPoster": 0
+    },
+    "hero": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "chars": 33,
+     "lines": 2,
+     "size": 36,
+     "vw": 9.2,
+     "font": "Gambarino",
+     "weight": 400,
+     "tracking": -0.03,
+     "leading": 1,
+     "upper": false,
+     "italic": false,
+     "mono": false,
+     "align": "left",
+     "position": "center",
+     "widthRatio": 0.88,
+     "top": 116,
+     "tag": "h1",
+     "kind": "heading"
+    },
+    "h1": {
+     "text": "Think out loud. AI structures it.",
+     "words": 6,
+     "lines": 2,
+     "size": 36,
+     "font": "Gambarino"
+    },
+    "headings": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "words": 6,
+      "chars": 33,
+      "lines": 2,
+      "size": 36,
+      "vw": 9.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 116,
+      "tag": "h1",
+      "kind": "heading"
+     },
+     {
+      "text": "Four modes for every kind of thought.",
+      "words": 7,
+      "chars": 37,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 1762,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Up and running in under a minute.",
+      "words": 7,
+      "chars": 33,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3047,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "First you download the direct APK.",
+      "words": 6,
+      "chars": 34,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3157,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Then you allow install in browser.",
+      "words": 6,
+      "chars": 34,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3302,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "You speak your mind freely.",
+      "words": 5,
+      "chars": 27,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3448,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Your notes stay local forever.",
+      "words": 5,
+      "chars": 30,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 3563,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start with a single scan.",
+      "words": 5,
+      "chars": 25,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.75,
+      "top": 3874,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Good questions. Clear answers.",
+      "words": 4,
+      "chars": 30,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.1,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 4788,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "Is My Voice free to use?",
+      "words": 6,
+      "chars": 24,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 4897,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Why an APK instead of the store?",
+      "words": 7,
+      "chars": 32,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 5066,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Is my voice data private?",
+      "words": 5,
+      "chars": 25,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 5293,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Which devices are supported?",
+      "words": 4,
+      "chars": 28,
+      "lines": 1,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.15,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "left",
+      "position": "center",
+      "widthRatio": 0.88,
+      "top": 5487,
+      "tag": "h3",
+      "kind": "heading"
+     },
+     {
+      "text": "Start dictating at the speed of thought.",
+      "words": 7,
+      "chars": 40,
+      "lines": 2,
+      "size": 28,
+      "vw": 7.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.03,
+      "leading": 1.05,
+      "upper": false,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 0.58,
+      "top": 5838,
+      "tag": "h2",
+      "kind": "heading"
+     },
+     {
+      "text": "MY VOICE",
+      "words": 2,
+      "chars": 8,
+      "lines": 1,
+      "size": 36,
+      "vw": 9.2,
+      "font": "Gambarino",
+      "weight": 400,
+      "tracking": -0.04,
+      "leading": 1.6,
+      "upper": true,
+      "italic": false,
+      "mono": false,
+      "align": "center",
+      "position": "center",
+      "widthRatio": 1,
+      "top": 6662,
+      "tag": "div",
+      "kind": "heading"
+     }
+    ],
+    "headingSummary": {
+     "count": 15,
+     "maxLines": 2,
+     "over2Lines": 0,
+     "statements": 0,
+     "centered": 2,
+     "medianWords": 6,
+     "mixedFontHeadings": 0
+    },
+    "type": {
+     "families": [
+      {
+       "family": "General Sans",
+       "share": 0.67,
+       "mono": false
+      },
+      {
+       "family": "Gambarino",
+       "share": 0.33,
+       "mono": false
+      },
+      {
+       "family": "Arial",
+       "share": 0.01,
+       "mono": false
+      }
+     ],
+     "familyCount": 3,
+     "sizes": [
+      13,
+      16,
+      20,
+      28,
+      36
+     ],
+     "sizeCount": 5,
+     "notLoaded": [],
+     "body": {
+      "font": "General Sans",
+      "size": 16,
+      "leading": 1.5,
+      "weight": 400,
+      "tracking": 0,
+      "contrast": 8.9
+     },
+     "measureChars": 34,
+     "max": {
+      "size": 36,
+      "vw": 9.2,
+      "font": "Gambarino",
+      "text": "Think out loud."
+     },
+     "monoShare": 0,
+     "monoProseShare": 0,
+     "monoFamilies": [],
+     "monoSamples": [],
+     "microLabels": 0,
+     "microLabelShare": 0,
+     "microSamples": [],
+     "upperShare": 0.01,
+     "centerShare": 0.05,
+     "smallText": 0
+    },
+    "eyebrows": [],
+    "numbered": [],
+    "color": {
+     "bodyBg": "#fafafa",
+     "bodyBgHsl": {
+      "h": 0,
+      "s": 0,
+      "l": 0.98
+     },
+     "dark": false,
+     "sectionBgs": [
+      {
+       "color": "#fafafa",
+       "top": 0,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 0.98
+       }
+      },
+      {
+       "color": "#f3f5f4",
+       "top": 792,
+       "hsl": {
+        "h": 150,
+        "s": 0.09,
+        "l": 0.96
+       }
+      },
+      {
+       "color": "#ffffff",
+       "top": 968,
+       "hsl": {
+        "h": 0,
+        "s": 0,
+        "l": 1
+       }
+      },
+      {
+       "color": "#111827",
+       "top": 6174,
+       "hsl": {
+        "h": 221,
+        "s": 0.39,
+        "l": 0.11
+       }
+      }
+     ],
+     "textColors": [
+      {
+       "color": "#374151",
+       "share": 0.61
+      },
+      {
+       "color": "#111827",
+       "share": 0.27
+      },
+      {
+       "color": "#9ca3af",
+       "share": 0.06
+      },
+      {
+       "color": "#ffffff",
+       "share": 0.03
+      },
+      {
+       "color": "#f9fafb",
+       "share": 0.02
+      }
+     ],
+     "button": {
+      "bg": "#111827",
+      "hsl": {
+       "h": 221,
+       "s": 0.39,
+       "l": 0.11
+      },
+      "fg": "#ffffff"
+     },
+     "lowContrast": []
+    },
+    "buttons": {
+     "count": 4,
+     "inHero": 1,
+     "radius": 8,
+     "height": 58,
+     "withShadow": 0,
+     "withGradient": 0,
+     "mono": 0,
+     "upper": 0,
+     "heroLabels": [
+      "Download Android APK (Free v1.5)"
+     ]
+    },
+    "surfaces": {
+     "shadowStatic": 0,
+     "shadowOverlay": 0,
+     "shadowSamples": [],
+     "gradients": 0,
+     "scrims": 0,
+     "gradientSamples": [],
+     "gradientText": 0,
+     "hairlines": 0,
+     "hairlineSamples": [],
+     "outlinedBoxes": 0,
+     "dashed": 0,
+     "blurred": 0,
+     "roundedBoxes": 8,
+     "boxRadius": 14,
+     "squareMedia": 0,
+     "roundedMedia": 2,
+     "mediaRadius": 12,
+     "textShadow": 0,
+     "cardRows": [
+      {
+       "count": 4,
+       "iconTopped": false,
+       "rounded": true,
+       "top": 1872
+      }
+     ]
+    },
+    "heroMedia": [
+     {
+      "type": "img",
+      "ratio": 0.25
+     }
+    ],
+    "nav": {
+     "links": 1,
+     "fixed": true,
+     "height": 68,
+     "floatingPill": false,
+     "blur": false
+    },
+    "fontsLoaded": [
+     "gambarino",
+     "general sans"
+    ]
+   },
+   "layout": {
+    "viewport": {
+     "w": 390,
+     "h": 844
+    },
+    "pageH": 6768,
+    "margins": {
+     "left": 24,
+     "right": 25
+    },
+    "sections": [
+     {
+      "sel": "section.hero.page-width",
+      "tag": "section",
+      "top": 68,
+      "height": 1304,
+      "words": 84,
+      "media": 1,
+      "middle": 0,
+      "heading": {
+       "text": "Think out loud.",
+       "size": 36,
+       "tag": "h1"
+      },
+      "left": 24,
+      "right": 24,
+      "textLeft": 24,
+      "textRight": 48,
+      "fullBleed": false,
+      "footer": false,
+      "hero": true,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#stats.stats-prose-section.page-width",
+      "tag": "section",
+      "top": 1372,
+      "height": 300,
+      "words": 23,
+      "media": 0,
+      "middle": 0,
+      "heading": null,
+      "left": 24,
+      "right": 49,
+      "textLeft": 24,
+      "textRight": 49,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#features.features-section.page-width",
+      "tag": "section",
+      "top": 1672,
+      "height": 1058,
+      "words": 71,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Four modes for",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 44,
+      "textLeft": 24,
+      "textRight": 44,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.signal-band.page-width",
+      "tag": "section",
+      "top": 2730,
+      "height": 227,
+      "words": 0,
+      "media": 1,
+      "middle": 0,
+      "heading": null,
+      "left": 48,
+      "right": 48,
+      "textLeft": null,
+      "textRight": null,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#how-it-works.stepped-section.page-width",
+      "tag": "section",
+      "top": 2957,
+      "height": 802,
+      "words": 70,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Up and running",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 36,
+      "textLeft": 24,
+      "textRight": 36,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#install.install-media-section.page-width",
+      "tag": "section",
+      "top": 3760,
+      "height": 938,
+      "words": 27,
+      "media": 2,
+      "middle": 0,
+      "heading": {
+       "text": "Start with a",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 48,
+      "right": 48,
+      "textLeft": 48,
+      "textRight": 50,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section#faq.faq-beside-section.page-width",
+      "tag": "section",
+      "top": 4698,
+      "height": 1021,
+      "words": 118,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Good questions.",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 24,
+      "right": 25,
+      "textLeft": 24,
+      "textRight": 25,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "section.cta-statement-section.page-width",
+      "tag": "section",
+      "top": 5718,
+      "height": 455,
+      "words": 21,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "Start dictating at",
+       "size": 28,
+       "tag": "h2"
+      },
+      "left": 51,
+      "right": 51,
+      "textLeft": 51,
+      "textRight": 51,
+      "fullBleed": false,
+      "footer": false,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     },
+     {
+      "sel": "footer.footer-monumental-section",
+      "tag": "footer",
+      "top": 6174,
+      "height": 594,
+      "words": 35,
+      "media": 0,
+      "middle": 0,
+      "heading": {
+       "text": "MY VOICE",
+       "size": 36,
+       "tag": "span"
+      },
+      "left": 24,
+      "right": 29,
+      "textLeft": 24,
+      "textRight": 29,
+      "fullBleed": false,
+      "footer": true,
+      "hero": false,
+      "continues": false,
+      "pinned": false
+     }
+    ],
+    "gaps": [],
+    "h1s": [
+     {
+      "text": "Think out loud. AI structures it.",
+      "size": 36,
+      "top": 116,
+      "firstScreen": true
+     }
+    ],
+    "edgeText": [],
+    "edges": [
+     {
+      "x": 24,
+      "n": 25
+     },
+     {
+      "x": 44,
+      "n": 9
+     }
+    ],
+    "leftBlocks": 34,
+    "bodySize": 16,
+    "stage": false,
+    "explains": true,
+    "slivers": [],
+    "voidShare": 0,
+    "voidBox": null
+   },
+   "app": null,
+   "consoleErrors": []
+  }
+ ],
+ "findings": [
+  {
+   "level": "WARN",
+   "id": "no-footage",
+   "width": 1440,
+   "message": "No video anywhere on the page.",
+   "fix": "Look for one honest clip with scripts/assets.mjs --video (the place, the material, the process) and use it as a muted loop with a poster frame. Defend its absence only if no clip fits the subject."
+  }
+ ],
+ "images": [
+  {
+   "viewport": "desktop",
+   "width": 1440,
+   "fold": "D:\\Project\\mcp app\\.taste-skill\\inspect\\desktop-fold.jpg",
+   "pages": [
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\desktop-page-01.jpg",
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\desktop-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "tablet",
+   "width": 768,
+   "fold": "D:\\Project\\mcp app\\.taste-skill\\inspect\\tablet-fold.jpg",
+   "pages": [
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\tablet-page-01.jpg",
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\tablet-page-02.jpg"
+   ],
+   "film": []
+  },
+  {
+   "viewport": "mobile",
+   "width": 390,
+   "fold": "D:\\Project\\mcp app\\.taste-skill\\inspect\\mobile-fold.jpg",
+   "pages": [
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\mobile-page-01.jpg",
+    "D:\\Project\\mcp app\\.taste-skill\\inspect\\mobile-page-02.jpg"
+   ],
+   "film": []
+  }
+ ]
+}

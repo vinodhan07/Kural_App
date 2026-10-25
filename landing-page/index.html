@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Voice v1.5 · Think out loud. Let AI structure the rest.</title>
+  <meta name="description" content="Simplicity in dictation · Local-first voice AI with offline Whisper transcription and four focused structuring modes.">
+  <meta name="theme-color" content="#0D0F12">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site-shell" id="top">
+    <!-- Ambient app glow effects -->
+    <div class="ambient-glow glow-coral" aria-hidden="true"></div>
+    <div class="ambient-glow glow-emerald" aria-hidden="true"></div>
+
+    <!-- Navigation Bar -->
+    <header class="navbar-wrapper">
+      <nav class="navbar page-width">
+        <a class="brand" href="#top" aria-label="My Voice Home">
+          <span class="brand-mark">
+            <img src="assets/app-icon.png" alt="My Voice Logo" class="brand-img" width="34" height="34">
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">My Voice</span>
+            <span class="brand-version">v1.5</span>
+          </span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#stats">Performance</a>
+          <a href="#modes">The 4 Modes</a>
+          <a href="#install">Install Guide</a>
+          <a href="#faq">FAQ</a>
+        </div>
+
+        <div class="nav-actions">
+          <a class="download-button download-button-compact" href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>
+            <span>Download APK</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </a>
+          <button class="menu-toggle" aria-label="Toggle navigation menu" type="button" aria-expanded="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Hero Section (Section-Reveal) -->
+    <section class="hero page-width section-reveal">
+      <div class="hero-content">
+        <div class="eyebrow-pill">
+          <span class="pulse-indicator"></span>
+          <span class="eyebrow-text">Local-First Voice AI · On-Device Whisper</span>
+        </div>
+
+        <h1 class="hero-headline">
+          Think out loud.<br>
+          Let AI structure your <span class="typing-container"><span class="typing-word" id="animatedWord">thoughts</span><span class="typing-cursor"></span></span>
+        </h1>
+
+        <p class="hero-subtitle">
+          Speak freely without worrying about filler words, stutters, or structure. My Voice runs local Whisper models directly on your phone to transform raw audio into polished notes, action items, and meeting recaps in seconds.
+        </p>
+
+        <div class="hero-cta-group">
+          <a class="download-button download-button-hero" href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>
+            <span class="btn-primary-text">Download Android APK (Free v1.5.0)</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </a>
+
+          <div class="hero-meta-strip">
+            <span class="meta-pill">Direct 28 MB APK · Android 8.0+</span>
+            <span class="expo-pill">
+              <img src="assets/expo-logo.png" alt="Expo" class="expo-mini-logo" width="12" height="12">
+              <span>Powered by Expo</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Interactive Voice Dictation Studio -->
+      <div class="hero-visual">
+        <div class="preview-card-shell" id="heroPreviewShell">
+          <div class="preview-header">
+            <div class="preview-controls-left">
+              <button class="voice-play-trigger" id="voicePlayBtn" type="button" aria-label="Play or pause voice memo preview">
+                <span class="voice-btn-icon">
+                  <svg class="svg-play" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <svg class="svg-pause" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                </span>
+                <span class="voice-btn-text" id="playBtnLabel">Pause memo</span>
+              </button>
+
+              <div class="live-status-badge">
+                <span class="live-dot" id="voiceLiveDot"></span>
+                <span class="live-label">Dictation Active</span>
+              </div>
+            </div>
+
+            <div class="preview-controls-right">
+              <span class="model-badge">Whisper Live</span>
+              <span class="preview-time" id="playbackTimer">00:14</span>
+            </div>
+          </div>
+
+          <!-- 48-Bar Dynamic Audio Waveform -->
+          <div class="waveform-container">
+            <div class="waveform playing" id="voiceWaveform" aria-label="Interactive voice waveform spectrum">
+              <div class="wave-playhead" id="wavePlayhead"></div>
+              <i style="--i: 0; --base-h: 16px; --norm: 0.31; --min-norm: 0.12; --max-norm: 0.39;"></i>
+              <i style="--i: 1; --base-h: 28px; --norm: 0.54; --min-norm: 0.19; --max-norm: 0.68;"></i>
+              <i style="--i: 2; --base-h: 44px; --norm: 0.85; --min-norm: 0.30; --max-norm: 1.00;"></i>
+              <i style="--i: 3; --base-h: 30px; --norm: 0.58; --min-norm: 0.20; --max-norm: 0.72;"></i>
+              <i style="--i: 4; --base-h: 48px; --norm: 0.92; --min-norm: 0.32; --max-norm: 1.00;"></i>
+              <i style="--i: 5; --base-h: 26px; --norm: 0.50; --min-norm: 0.17; --max-norm: 0.63;"></i>
+              <i style="--i: 6; --base-h: 42px; --norm: 0.81; --min-norm: 0.28; --max-norm: 1.00;"></i>
+              <i style="--i: 7; --base-h: 22px; --norm: 0.42; --min-norm: 0.15; --max-norm: 0.53;"></i>
+              <i style="--i: 8; --base-h: 38px; --norm: 0.73; --min-norm: 0.26; --max-norm: 0.91;"></i>
+              <i style="--i: 9; --base-h: 18px; --norm: 0.35; --min-norm: 0.12; --max-norm: 0.44;"></i>
+              <i style="--i: 10; --base-h: 34px; --norm: 0.65; --min-norm: 0.23; --max-norm: 0.81;"></i>
+              <i style="--i: 11; --base-h: 50px; --norm: 0.96; --min-norm: 0.34; --max-norm: 1.00;"></i>
+              <i style="--i: 12; --base-h: 32px; --norm: 0.62; --min-norm: 0.22; --max-norm: 0.78;"></i>
+              <i style="--i: 13; --base-h: 46px; --norm: 0.88; --min-norm: 0.31; --max-norm: 1.00;"></i>
+              <i style="--i: 14; --base-h: 28px; --norm: 0.54; --min-norm: 0.19; --max-norm: 0.68;"></i>
+              <i style="--i: 15; --base-h: 44px; --norm: 0.85; --min-norm: 0.30; --max-norm: 1.00;"></i>
+              <i style="--i: 16; --base-h: 24px; --norm: 0.46; --min-norm: 0.16; --max-norm: 0.58;"></i>
+              <i style="--i: 17; --base-h: 40px; --norm: 0.77; --min-norm: 0.27; --max-norm: 0.96;"></i>
+              <i style="--i: 18; --base-h: 20px; --norm: 0.38; --min-norm: 0.13; --max-norm: 0.47;"></i>
+              <i style="--i: 19; --base-h: 36px; --norm: 0.69; --min-norm: 0.24; --max-norm: 0.86;"></i>
+              <i style="--i: 20; --base-h: 52px; --norm: 1.00; --min-norm: 0.35; --max-norm: 1.00;"></i>
+              <i style="--i: 21; --base-h: 32px; --norm: 0.62; --min-norm: 0.22; --max-norm: 0.78;"></i>
+              <i style="--i: 22; --base-h: 48px; --norm: 0.92; --min-norm: 0.32; --max-norm: 1.00;"></i>
+              <i style="--i: 23; --base-h: 28px; --norm: 0.54; --min-norm: 0.19; --max-norm: 0.68;"></i>
+              <i style="--i: 24; --base-h: 44px; --norm: 0.85; --min-norm: 0.30; --max-norm: 1.00;"></i>
+              <i style="--i: 25; --base-h: 24px; --norm: 0.46; --min-norm: 0.16; --max-norm: 0.58;"></i>
+              <i style="--i: 26; --base-h: 40px; --norm: 0.77; --min-norm: 0.27; --max-norm: 0.96;"></i>
+              <i style="--i: 27; --base-h: 22px; --norm: 0.38; --min-norm: 0.13; --max-norm: 0.47;"></i>
+              <i style="--i: 28; --base-h: 38px; --norm: 0.69; --min-norm: 0.24; --max-norm: 0.86;"></i>
+              <i style="--i: 29; --base-h: 52px; --norm: 1.00; --min-norm: 0.35; --max-norm: 1.00;"></i>
+              <i style="--i: 30; --base-h: 30px; --norm: 0.58; --min-norm: 0.20; --max-norm: 0.72;"></i>
+              <i style="--i: 31; --base-h: 46px; --norm: 0.88; --min-norm: 0.31; --max-norm: 1.00;"></i>
+              <i style="--i: 32; --base-h: 26px; --norm: 0.50; --min-norm: 0.17; --max-norm: 0.63;"></i>
+              <i style="--i: 33; --base-h: 42px; --norm: 0.81; --min-norm: 0.28; --max-norm: 1.00;"></i>
+              <i style="--i: 34; --base-h: 22px; --norm: 0.42; --min-norm: 0.15; --max-norm: 0.53;"></i>
+              <i style="--i: 35; --base-h: 38px; --norm: 0.73; --min-norm: 0.26; --max-norm: 0.91;"></i>
+              <i style="--i: 36; --base-h: 18px; --norm: 0.35; --min-norm: 0.12; --max-norm: 0.44;"></i>
+              <i style="--i: 37; --base-h: 34px; --norm: 0.65; --min-norm: 0.23; --max-norm: 0.81;"></i>
+              <i style="--i: 38; --base-h: 50px; --norm: 0.96; --min-norm: 0.34; --max-norm: 1.00;"></i>
+              <i style="--i: 39; --base-h: 30px; --norm: 0.58; --min-norm: 0.20; --max-norm: 0.72;"></i>
+              <i style="--i: 40; --base-h: 46px; --norm: 0.88; --min-norm: 0.31; --max-norm: 1.00;"></i>
+              <i style="--i: 41; --base-h: 26px; --norm: 0.50; --min-norm: 0.17; --max-norm: 0.63;"></i>
+              <i style="--i: 42; --base-h: 42px; --norm: 0.81; --min-norm: 0.28; --max-norm: 1.00;"></i>
+              <i style="--i: 43; --base-h: 22px; --norm: 0.42; --min-norm: 0.15; --max-norm: 0.53;"></i>
+              <i style="--i: 44; --base-h: 38px; --norm: 0.73; --min-norm: 0.26; --max-norm: 0.91;"></i>
+              <i style="--i: 45; --base-h: 18px; --norm: 0.35; --min-norm: 0.12; --max-norm: 0.44;"></i>
+              <i style="--i: 46; --base-h: 28px; --norm: 0.54; --min-norm: 0.19; --max-norm: 0.68;"></i>
+              <i style="--i: 47; --base-h: 16px; --norm: 0.31; --min-norm: 0.12; --max-norm: 0.39;"></i>
+            </div>
+          </div>
+
+          <!-- Syllable Speech Sync Transcript -->
+          <div class="transcript-surface">
+            <span class="transcript-caption">MY VOICE · RAW VOICE MEMO</span>
+            <p class="transcript-paragraph" id="transcriptParagraph">
+              <span class="trans-word" data-word-idx="0">“I</span>
+              <span class="trans-word" data-word-idx="1">should</span>
+              <span class="trans-word" data-word-idx="2">probably</span>
+              <span class="trans-word" data-word-idx="3">finish</span>
+              <span class="trans-word" data-word-idx="4">the</span>
+              <span class="trans-word" data-word-idx="5">launch</span>
+              <span class="trans-word" data-word-idx="6">notes</span>
+              <span class="trans-word" data-word-idx="7">and</span>
+              <span class="trans-word" data-word-idx="8">send</span>
+              <span class="trans-word" data-word-idx="9">them</span>
+              <span class="trans-word" data-word-idx="10">to</span>
+              <span class="trans-word" data-word-idx="11">the</span>
+              <span class="trans-word" data-word-idx="12">team</span>
+              <span class="trans-word" data-word-idx="13">before</span>
+              <span class="trans-word" data-word-idx="14">Friday…”</span>
+            </p>
+          </div>
+
+          <!-- AI Structured Output Card -->
+          <div class="structured-result-card" id="previewResultCard">
+            <div class="result-badge-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div class="result-details">
+              <span class="result-kicker">STRUCTURED NOTE · ACTION ITEMS</span>
+              <strong class="result-headline">Launch notes → send to team</strong>
+              <span class="result-sub">Due Friday · Priority: High · <em>#Work</em></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Privacy Assurance Pill -->
+        <div class="floating-assurance-pill">
+          <span class="assurance-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <div class="assurance-text">
+            <strong>Private by design</strong>
+            <small>Transcribed on-device · SQLite storage</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Performance Metrics Banner (Section-Reveal) -->
+    <section class="metrics-section page-width section-reveal" id="stats">
+      <div class="metrics-card-grid">
+        <div class="metric-block">
+          <div class="metric-number-row">
+            <strong class="metric-value">145</strong>
+            <span class="metric-unit">WPM</span>
+          </div>
+          <p class="metric-label">3.6× faster than typing on your phone keyboard.</p>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-number-row">
+            <strong class="metric-value">&lt; 0.8</strong>
+            <span class="metric-unit">sec</span>
+          </div>
+          <p class="metric-label">Sub-second transcription powered by Whisper on-device.</p>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-number-row">
+            <strong class="metric-value">100</strong>
+            <span class="metric-unit">%</span>
+          </div>
+          <p class="metric-label">Offline-first SQLite storage. Your notes stay yours forever.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The 4 Structuring Modes (Section-Reveal) -->
+    <section class="modes-section page-width section-reveal" id="modes">
+      <div class="section-header">
+        <span class="section-kicker">THE THOUGHT → NOTE PIPELINE</span>
+        <h2 class="section-title">Your voice, <em>made useful.</em></h2>
+        <p class="section-desc">Four focused intelligence modes that adapt to wherever your thoughts are going.</p>
+      </div>
+
+      <div class="modes-showcase-grid">
+        <!-- Mode 01: Tasks -->
+        <article class="mode-card mode-action">
+          <div class="mode-card-header">
+            <span class="mode-index">MODE 01</span>
+            <div class="mode-icon-wrap icon-action">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            </div>
+          </div>
+          <h3 class="mode-name">Tasks &amp; Action Items</h3>
+          <p class="mode-description">Scans spoken thoughts to automatically isolate deliverables, deadlines, assignees, and priorities.</p>
+          <div class="mode-preview-box">
+            <span class="preview-tag">STRUCTURED TASKS</span>
+            <ul class="preview-checklist">
+              <li><span>[ ]</span> Update API credentials (Alex)</li>
+              <li><span>[ ]</span> Deploy Android APK v1.5 · Due Friday</li>
+            </ul>
+          </div>
+          <div class="mode-tag-list">
+            <span>+ Deadlines</span>
+            <span>+ Priorities</span>
+          </div>
+        </article>
+
+        <!-- Mode 02: Quick Clean -->
+        <article class="mode-card mode-clean">
+          <div class="mode-card-header">
+            <span class="mode-index">MODE 02</span>
+            <div class="mode-icon-wrap icon-clean">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            </div>
+          </div>
+          <h3 class="mode-name">Quick Clean</h3>
+          <p class="mode-description">Strips stutters, repetitions, and filler pauses while preserving your natural tone and voice cadence.</p>
+          <div class="mode-preview-box">
+            <span class="preview-tag">BEFORE &amp; AFTER</span>
+            <p class="preview-raw">“Um so I guess we should finish the launch slides by Friday...”</p>
+            <p class="preview-clean">“Finish the launch slides by Friday.”</p>
+          </div>
+          <div class="mode-tag-list">
+            <span>+ Zero noise</span>
+            <span>+ Same voice</span>
+          </div>
+        </article>
+
+        <!-- Mode 03: Meeting -->
+        <article class="mode-card mode-meeting">
+          <div class="mode-card-header">
+            <span class="mode-index">MODE 03</span>
+            <div class="mode-icon-wrap icon-meeting">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            </div>
+          </div>
+          <h3 class="mode-name">Meeting Recap</h3>
+          <p class="mode-description">Condenses multi-speaker discussions into executive summaries, key decisions made, and follow-ups.</p>
+          <div class="mode-preview-box">
+            <span class="preview-tag">MEETING BRIEF</span>
+            <p class="preview-clean"><strong>Decision:</strong> Architecture approved.<br><strong>Next Step:</strong> Begin Android field roll-out.</p>
+          </div>
+          <div class="mode-tag-list">
+            <span>+ Decisions</span>
+            <span>+ Next steps</span>
+          </div>
+        </article>
+
+        <!-- Mode 04: Learning -->
+        <article class="mode-card mode-learning">
+          <div class="mode-card-header">
+            <span class="mode-index">MODE 04</span>
+            <div class="mode-icon-wrap icon-learning">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="M2 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="M12 18v4"/><path d="m19.07 19.07-2.83-2.83"/><path d="M18 12h4"/><path d="m19.07 4.93-2.83 2.83"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+          </div>
+          <h3 class="mode-name">Learning Synthesis</h3>
+          <p class="mode-description">Distills dense study lectures, podcasts, and long memos into memorable key concepts and flash summaries.</p>
+          <div class="mode-preview-box">
+            <span class="preview-tag">KEY PRINCIPLE</span>
+            <p class="preview-clean"><strong>Offline Whisper:</strong> Eliminates roundtrip cloud latency and preserves total user privacy.</p>
+          </div>
+          <div class="mode-tag-list">
+            <span>+ Key concepts</span>
+            <span>+ Summaries</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Desktop QR Scan & 3-Step Installation Guide (Section-Reveal) -->
+    <section class="install-section page-width section-reveal" id="install">
+      <div class="install-grid">
+        <!-- QR Scan Card -->
+        <div class="qr-showcase-card">
+          <div class="qr-card-copy">
+            <span class="section-kicker">DIRECT DOWNLOAD</span>
+            <h2 class="qr-heading">Start with a<br><em>single scan.</em></h2>
+            <p class="qr-text">Visiting from your laptop or desktop? Scan this QR code with your phone camera to download My Voice APK instantly.</p>
+            <a class="qr-direct-link" href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>
+              <span>Download directly to device</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+
+          <div class="qr-code-wrapper">
+            <div class="qr-frame">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&amp;margin=0&amp;data=https%3A%2F%2Fexpo.dev%2Fartifacts%2Feas%2FHBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" alt="QR code to download My Voice APK" width="180" height="180" class="qr-img">
+            </div>
+            <span class="qr-frame-badge">Android 8.0+ Compatible · 28 MB</span>
+          </div>
+        </div>
+
+        <!-- 3-Step Timeline Guide -->
+        <div class="steps-card">
+          <span class="section-kicker">THREE SIMPLE STEPS</span>
+          <h2 class="steps-heading">Up and running<br>in under a minute.</h2>
+
+          <div class="steps-timeline">
+            <div class="timeline-step">
+              <div class="step-num-badge">01</div>
+              <div class="step-content">
+                <strong>Download the APK</strong>
+                <p>Tap the download button or scan the QR code to get the 28 MB package.</p>
+              </div>
+            </div>
+
+            <div class="timeline-step">
+              <div class="step-num-badge">02</div>
+              <div class="step-content">
+                <strong>Confirm Download</strong>
+                <p>Tap “Download anyway” when prompted by Android’s standard security check.</p>
+              </div>
+            </div>
+
+            <div class="timeline-step">
+              <div class="step-num-badge">03</div>
+              <div class="step-content">
+                <strong>Open &amp; Dictate</strong>
+                <p>Tap Install, open My Voice, and begin dictating immediately in Guest Mode.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section (Section-Reveal) -->
+    <section class="faq-section page-width section-reveal" id="faq">
+      <div class="section-header">
+        <span class="section-kicker">FREQUENTLY ASKED</span>
+        <h2 class="section-title">Clear answers.<br><em>No fine print.</em></h2>
+        <p class="section-desc">Everything you need to know about My Voice v1.5, privacy, and Android installation.</p>
+      </div>
+
+      <div class="faq-accordion-list">
+        <!-- FAQ 1 -->
+        <div class="faq-accordion-item faq-open">
+          <button class="faq-trigger" type="button" aria-expanded="true">
+            <span class="faq-item-num">01</span>
+            <strong class="faq-question-text">Is My Voice completely free to use?</strong>
+            <span class="faq-chevron">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel">
+            <p>Yes. You can start immediately with three trial notes in Guest Mode with zero signup required. Connect with Google or email for unlimited dictation and cross-device sync.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="faq-accordion-item">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span class="faq-item-num">02</span>
+            <strong class="faq-question-text">Why download an APK instead of using the Play Store?</strong>
+            <span class="faq-chevron">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel" style="display: none;">
+            <p>We provide the direct v1.5 preview APK for early access. It allows you to receive instantaneous feature releases with zero third-party store tracking and zero ads.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="faq-accordion-item">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span class="faq-item-num">03</span>
+            <strong class="faq-question-text">Is my voice audio data private?</strong>
+            <span class="faq-chevron">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel" style="display: none;">
+            <p>Completely. All speech transcription runs locally on your phone via on-device Whisper models. Your notes and transcripts are saved to local SQLite and are never sold or used for public AI training.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="faq-accordion-item">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span class="faq-item-num">04</span>
+            <strong class="faq-question-text">Which Android devices and versions are supported?</strong>
+            <span class="faq-chevron">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel" style="display: none;">
+            <p>Any modern Android phone running Android 8.0 (Oreo) or later. The self-contained 28 MB package includes all necessary offline AI runtime assets.</p>
+          </div>
+        </div>
+
+        <!-- FAQ 5 -->
+        <div class="faq-accordion-item">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span class="faq-item-num">05</span>
+            <strong class="faq-question-text">Can I export my structured notes to other apps?</strong>
+            <span class="faq-chevron">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="faq-panel" style="display: none;">
+            <p>Yes. You can copy formatted markdown with one tap, or export your notes to Notion, Obsidian, Google Keep, or plain text files effortlessly.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final High-Conversion CTA Banner (Section-Reveal) -->
+    <section class="final-cta-section page-width section-reveal">
+      <div class="cta-banner-card">
+        <div class="cta-ambient-mesh" aria-hidden="true"></div>
+        <div class="cta-content">
+          <span class="section-kicker kicker-coral">START DICTATING TODAY</span>
+          <h2 class="cta-headline">Start dictating at<br><em>the speed of thought.</em></h2>
+          <p class="cta-subtitle">Turn unstructured conversations into clean summaries, tasks, and agendas instantly.</p>
+          
+          <div class="cta-btn-wrap">
+            <a class="download-button download-button-coral" href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>
+              <span>Download Android APK (v1.5.0)</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+          </div>
+
+          <span class="cta-guarantee">Free to start · No credit card required · 100% On-device privacy</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer page-width">
+      <div class="footer-inner">
+        <div class="footer-brand-meta">
+          <a class="brand" href="#top">
+            <span class="brand-mark">
+              <img src="assets/app-icon.png" alt="My Voice Logo" class="brand-img" width="30" height="30">
+            </span>
+            <span class="brand-title">My Voice</span>
+          </a>
+          <p class="footer-tagline">Think out loud. Let AI structure the rest.</p>
+        </div>
+
+        <div class="footer-nav-columns">
+          <div class="footer-col">
+            <span class="footer-col-title">Product</span>
+            <a href="#modes">The 4 Modes</a>
+            <a href="#stats">Performance</a>
+            <a href="#install">Install Guide</a>
+          </div>
+
+          <div class="footer-col">
+            <span class="footer-col-title">Download</span>
+            <a href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>Direct APK (28 MB)</a>
+            <a href="#faq">FAQ</a>
+          </div>
+
+          <div class="footer-col">
+            <span class="footer-col-title">Privacy</span>
+            <span class="footer-privacy-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Local-first architecture</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <span>© 2025 My Voice AI · Built for Android</span>
+        <span class="footer-credit">Designed for simplicity in dictation</span>
+      </div>
+    </footer>
+
+    <!-- Mobile Sticky CTA Bar -->
+    <div class="mobile-sticky-bar">
+      <a class="download-button download-button-compact download-button-coral" href="https://expo.dev/artifacts/eas/HBPRvztFZmGvwU04RmjcLpUJw7d5ZOwLLExvV1V_nE8.apk" download>
+        <span>Download APK · Free v1.5</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
