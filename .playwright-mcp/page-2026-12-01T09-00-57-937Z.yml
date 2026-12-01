@@ -1,0 +1,111 @@
+- generic [ref=e1]:
+  - generic [ref=e9]:
+    - generic [ref=e14]:
+      - generic [ref=e16]:
+        - generic [ref=e17]:
+          - button "Open Menu" [ref=e18] [cursor=pointer]:
+            - generic [ref=e19]: 
+          - generic [ref=e20]: My Voice
+          - generic [ref=e28]:
+            - button "Create Note" [ref=e29] [cursor=pointer]:
+              - generic [ref=e30]: 
+            - button "User Profile and Credits" [ref=e31] [cursor=pointer]:
+              - generic [ref=e32]:
+                - generic [ref=e33]: 
+                - generic [ref=e34]: "3"
+        - generic [ref=e37]:
+          - generic [ref=e40]:
+            - generic [ref=e41]: 0 words
+            - generic [ref=e42]: spoken so far
+            - generic [ref=e43]: You've written 1 Dr. Seuss book!
+          - generic [ref=e46]:
+            - generic [ref=e47]: 0 mins saved
+            - generic [ref=e48]: productive time saved
+            - generic [ref=e49]: Speaking is 3.6x faster than typing on your phone!
+          - generic [ref=e52]:
+            - generic [ref=e53]: 1 weeks
+            - generic [ref=e54]: consistent dictation
+            - generic [ref=e55]: Active 0-day streak — habit forming!
+          - generic [ref=e58]:
+            - generic [ref=e59]: 145 WPM
+            - generic [ref=e60]: speaking velocity
+            - generic [ref=e61]: Top 2% of My Voice speakers — speaking at the speed of thought!
+        - generic [ref=e68]:
+          - generic [ref=e69] [cursor=pointer]:
+            - generic [ref=e70]: 
+            - generic [ref=e71]: All (0)
+          - generic [ref=e72] [cursor=pointer]:
+            - generic [ref=e73]: 
+            - generic [ref=e74]: General
+          - generic [ref=e75] [cursor=pointer]:
+            - generic [ref=e76]: 
+            - generic [ref=e77]: Work
+          - generic [ref=e78] [cursor=pointer]:
+            - generic [ref=e79]: 
+            - generic [ref=e80]: Tasks
+          - generic [ref=e81] [cursor=pointer]:
+            - generic [ref=e82]: 
+            - generic [ref=e83]: Personal
+        - generic [ref=e84]:
+          - generic [ref=e85]:
+            - generic [ref=e86]: Voice Stream
+            - generic [ref=e89]: Today · Dec 1, 2026
+          - generic [ref=e90]:
+            - generic [ref=e91]: 0 notes
+            - generic [ref=e93] [cursor=pointer]:
+              - generic [ref=e94]: All Notes
+              - generic [ref=e95]: 
+        - generic [ref=e97]:
+          - generic [ref=e98]: 
+          - generic [ref=e99]: Ready to dictate
+          - generic [ref=e100]: Tap the microphone below to start speaking freely. Your thoughts will appear right here.
+      - generic [ref=e101]:
+        - generic "Tap to speak" [ref=e103] [cursor=pointer]:
+          - generic [ref=e104]: 
+          - generic [ref=e106]:
+            - generic [ref=e107]: Tap to Flow
+            - generic [ref=e108]: 3 free left · Speak freely
+        - generic "Create quick note" [ref=e109] [cursor=pointer]: 
+    - tablist [ref=e112]:
+      - tab "  Home" [selected] [ref=e114] [cursor=pointer]:
+        - generic [ref=e115]:
+          - generic [ref=e116]: 
+          - generic [ref=e120]: 
+        - generic [ref=e124]: Home
+      - tab "  Notes" [ref=e126] [cursor=pointer]:
+        - generic [ref=e127]:
+          - generic [ref=e128]: 
+          - generic [ref=e132]: 
+        - generic [ref=e136]: Notes
+      - tab "  Snippets" [ref=e138] [cursor=pointer]:
+        - generic [ref=e139]:
+          - generic [ref=e140]: 
+          - generic [ref=e144]: 
+        - generic [ref=e148]: Snippets
+  - dialog [ref=e307]:
+    - generic [ref=e309]:
+      - generic [ref=e310] [cursor=pointer]
+      - generic [ref=e311]:
+        - generic [ref=e312]:
+          - generic [ref=e313]:
+            - generic [ref=e314]: 
+            - generic [ref=e315]: Create Quick Note
+          - generic [ref=e316] [cursor=pointer]: 
+        - textbox "Type or paste your note here..." [active] [ref=e318]
+        - generic [ref=e319]: CATEGORY
+        - generic [ref=e321]:
+          - generic [ref=e322] [cursor=pointer]:
+            - generic [ref=e323]: 
+            - generic [ref=e324]: General
+          - generic [ref=e325] [cursor=pointer]:
+            - generic [ref=e326]: 
+            - generic [ref=e327]: Work
+          - generic [ref=e328] [cursor=pointer]:
+            - generic [ref=e329]: 
+            - generic [ref=e330]: Tasks
+          - generic [ref=e331] [cursor=pointer]:
+            - generic [ref=e332]: 
+            - generic [ref=e333]: Personal
+        - generic [ref=e334]:
+          - generic [ref=e335] [cursor=pointer]: Cancel
+          - generic: Save Note

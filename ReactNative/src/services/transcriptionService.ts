@@ -108,10 +108,16 @@ export async function processVoiceWithAgent(
         "UNAUTHORIZED"
       );
     }
-    let errorMessage = `Server returned ${uploadStatus}`;
+    if (uploadStatus >= 500) {
+      throw new TranscriptionError(
+        "Server error. Please try again later.",
+        "SERVER_ERROR"
+      );
+    }
+    let errorMessage = "Server error. Please try again later.";
     try {
       const parsedBody = JSON.parse(responseText);
-      if (parsedBody?.error?.message) {
+      if (parsedBody?.error?.message && uploadStatus >= 400 && uploadStatus < 500) {
         errorMessage = parsedBody.error.message;
       }
     } catch {
@@ -158,9 +164,27 @@ export async function transformNoteMode(
     });
 
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new TranscriptionError(
+          "Rate limit or daily quota reached. Please wait a moment and try again.",
+          "RATE_LIMITED"
+        );
+      }
+      if (res.status === 401) {
+        throw new TranscriptionError(
+          "Your session has expired. Please sign in again.",
+          "UNAUTHORIZED"
+        );
+      }
+      if (res.status >= 500) {
+        throw new TranscriptionError(
+          "Server error. Please try again later.",
+          "SERVER_ERROR"
+        );
+      }
       const errJson = await res.json().catch(() => null);
       throw new TranscriptionError(
-        errJson?.error?.message || `Server returned ${res.status}`,
+        errJson?.error?.message || "Server error. Please try again later.",
         "SERVER_ERROR"
       );
     }

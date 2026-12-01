@@ -7,14 +7,16 @@ export interface ProviderCompletionResult {
   outputTokens: number;
 }
 
-const FILLER_REGEX = /\b(um+|uh+|er+|ah+|like,?\s+you know|you know,?|sort of)\b/gi;
+const FILLER_REGEX = /\b(um+|uh+|er+|ah+|like,?\s+you know|you know,?|sort of)\b,?\s*/gi;
 
 function cleanFakeSpeech(rawText: string): string {
-  return rawText
-    .replace(FILLER_REGEX, "")
+  const cleaned = rawText
+    .replace(FILLER_REGEX, " ")
     .replace(/\s{2,}/g, " ")
     .replace(/\s+([,.!?])/g, "$1")
+    .replace(/^[,\s]+/, "")
     .trim();
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : "";
 }
 
 export async function runFakeCompletion(

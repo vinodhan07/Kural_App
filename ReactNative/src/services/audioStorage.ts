@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 
 const RECORDINGS_DIRECTORY_NAME = "recordings";
@@ -22,6 +23,9 @@ function getRecordingsDirectory(): Directory {
 export async function persistAudioFile(temporaryUri: string): Promise<string | null> {
   if (!temporaryUri) {
     return null;
+  }
+  if (Platform.OS === "web") {
+    return temporaryUri;
   }
 
   try {
@@ -50,7 +54,7 @@ export async function persistAudioFile(temporaryUri: string): Promise<string | n
  * @param audioUri URI of the file to delete.
  */
 export async function deleteAudioFile(audioUri: string | null | undefined): Promise<void> {
-  if (!audioUri) {
+  if (!audioUri || Platform.OS === "web") {
     return;
   }
 

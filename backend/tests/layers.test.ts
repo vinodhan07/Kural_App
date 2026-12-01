@@ -206,4 +206,37 @@ describe("13-Layer Production AI App Verification", () => {
     assert.equal(attack.flagged, true);
     assert.ok(attack.matchedPatterns.length >= 1);
   });
+
+  it("L02/L12: globalErrorHandler hides provider errors from client and logs full detail", async () => {
+    const { globalErrorHandler } = await import("../src/middlewares/errorHandler.js");
+    const providerErr = Object.assign(
+      new Error('401 {"error":{"message":"Invalid API Key","code":"invalid_api_key"}}'),
+      { status: 401 }
+    );
+
+    let statusCode = 0;
+    let body: any = null;
+    const mockReq = {
+      requestId: "req_err_test_1",
+      method: "POST",
+      originalUrl: "/api/v1/agent/process",
+    } as any;
+    const mockRes = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json(payload: unknown) {
+        body = payload;
+        return this;
+      },
+    } as any;
+
+    globalErrorHandler(providerErr, mockReq, mockRes, (() => {}) as any);
+    assert.equal(statusCode, 500);
+    assert.equal(body.error.code, "SERVER_ERROR");
+    assert.equal(body.error.message, "Server error. Please try again later.");
+    assert.equal(body.error.requestId, "req_err_test_1");
+    assert.ok(!JSON.stringify(body).includes("Invalid API Key"));
+  });
 });

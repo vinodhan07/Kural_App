@@ -194,9 +194,9 @@ export default function HomeScreen() {
         await consumeCredit();
       }
     } catch (error) {
-      console.error("Voice note failed:", error);
       const message =
-        error instanceof Error ? error.message : "Something went wrong. Please try again.";
+        error instanceof Error ? error.message : "Server error. Please try again later.";
+      console.warn("Voice note failed:", message);
       Alert.alert("Transcription failed", message);
     } finally {
       setStatus("idle");
