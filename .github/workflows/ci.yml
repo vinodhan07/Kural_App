@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run build
+      - run: npm test
+        env:
+          LLM_FAKE: "1"
+          JWT_SECRET: "ci-test-jwt-secret-key-minimum-16-chars"
+          DATABASE_URL: "file:./data/ci-test.db"
+      - run: npm run evals
+        env:
+          LLM_FAKE: "1"
+          JWT_SECRET: "ci-test-jwt-secret-key-minimum-16-chars"
+          DATABASE_URL: "file:./data/ci-evals.db"
+
+  mobile-typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ReactNative
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ReactNative/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run lint
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t my-voice-backend:ci ./backend

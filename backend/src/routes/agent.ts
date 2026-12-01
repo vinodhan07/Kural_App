@@ -1,13 +1,27 @@
-import { Router, Request, Response, NextFunction } from "express";
+import { Router, Response, NextFunction } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { env } from "../config/env.js";
 import { safeDeleteFile } from "../middlewares/audioCleaner.js";
-import { transcribeAudioFile } from "../services/whisperService.js";
-import { processVoiceAgent } from "../services/agentService.js";
-import { SessionModeSchema } from "../schemas/voiceAgent.js";
+import {
+  SessionModeSchema,
+  TransformRequestSchema,
+  VocabularyPromptSchema,
+} from "../schemas/voiceAgent.js";
+import { optionalAuth, AuthenticatedRequest } from "../auth/middleware.js";
+import { rateLimitByIp, quotaGuardMiddleware } from "../limits/rateLimiter.js";
+import {
+  buildCacheKey,
+  getCachedVoiceOutput,
+  setCachedVoiceOutput,
+} from "../cache/responseCache.js";
+import { gatewayRunVoiceAgent, gatewayTranscribeAudio } from "../llm/gateway.js";
+import { VOICE_AGENT_PROMPT_VERSION } from "../llm/prompts/voiceAgent.v1.js";
+import { traceLlmCall } from "../observability/tracer.js";
 
 const router = Router();
+const aiRateLimiter = rateLimitByIp("ai", env.RATE_LIMIT_PER_MIN, 60);
 
 // Ensure temporary uploads directory exists
 const tempUploadDir = path.resolve("./temp/uploads");
@@ -15,7 +29,6 @@ if (!fs.existsSync(tempUploadDir)) {
   fs.mkdirSync(tempUploadDir, { recursive: true });
 }
 
-// Multer diskStorage configuration ensuring valid audio extension on disk
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, tempUploadDir);
@@ -54,12 +67,15 @@ const upload = multer({
  * Multipart request containing:
  * - audio: Audio file (.m4a, .mp3, .wav)
  * - mode: Optional "quick_clean" | "action" | "meeting" | "learning"
- * - prompt: Optional vocabulary prompt
+ * - prompt: Optional vocabulary prompt (max 500 chars)
  */
 router.post(
   "/process",
+  aiRateLimiter,
+  optionalAuth,
+  quotaGuardMiddleware,
   upload.single("audio"),
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     const file = req.file;
 
     if (!file) {
@@ -74,28 +90,81 @@ router.post(
     }
 
     try {
-      // Validate requested session mode
       const parsedMode = SessionModeSchema.safeParse(req.body.mode || "quick_clean");
       const mode = parsedMode.success ? parsedMode.data : "quick_clean";
-      const vocabularyPrompt = req.body.prompt as string | undefined;
 
-      // 1. Transcribe audio with Whisper
-      const rawText = await transcribeAudioFile(file.path, {
-        prompt: vocabularyPrompt,
+      const parsedPrompt = VocabularyPromptSchema.safeParse(req.body.prompt);
+      if (!parsedPrompt.success) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: parsedPrompt.error.issues[0]?.message || "Invalid vocabulary prompt",
+          },
+        });
+        return;
+      }
+
+      const userId = req.user?.id || `anon:${req.ip || "local"}`;
+      const rawText = await gatewayTranscribeAudio(file.path, {
+        prompt: parsedPrompt.data,
         originalFilename: file.originalname || file.filename,
       });
 
-      // 2. Process through AI Voice Agent pipeline with selected Mode
-      const result = await processVoiceAgent(rawText, mode);
+      const cacheKey = buildCacheKey({
+        userId,
+        mode,
+        promptVersion: VOICE_AGENT_PROMPT_VERSION,
+        rawText,
+      });
+
+      const cachedOutput = await getCachedVoiceOutput(cacheKey);
+      if (cachedOutput) {
+        await traceLlmCall({
+          userId,
+          requestId: req.requestId,
+          feature: "voice_agent",
+          model: "cache",
+          promptVersion: VOICE_AGENT_PROMPT_VERSION,
+          inputTokens: 0,
+          outputTokens: 0,
+          costUsd: 0,
+          latencyMs: 1,
+          cached: true,
+          fallbackUsed: false,
+          injectionFlagged: false,
+        });
+        res.status(200).json({
+          success: true,
+          cached: true,
+          data: cachedOutput,
+        });
+        return;
+      }
+
+      const result = await gatewayRunVoiceAgent({
+        rawText,
+        mode,
+        userId,
+        requestId: req.requestId,
+      });
+
+      await setCachedVoiceOutput({
+        cacheKey,
+        userId,
+        model: result.model,
+        promptVersion: result.promptVersion,
+        output: result.output,
+      });
 
       res.status(200).json({
         success: true,
-        data: result,
+        cached: false,
+        data: result.output,
       });
     } catch (err) {
       next(err);
     } finally {
-      // MANDATORY: Immediately delete temporary audio file from disk
       await safeDeleteFile(file.path);
     }
   }
@@ -104,32 +173,78 @@ router.post(
 /**
  * POST /api/v1/agent/transform
  * JSON body: { text: string, mode?: SessionMode }
- * Transforms existing note text into target session mode without re-recording audio
  */
 router.post(
   "/transform",
-  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  aiRateLimiter,
+  optionalAuth,
+  quotaGuardMiddleware,
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { text, mode: rawMode } = req.body;
-      if (!text || typeof text !== "string") {
+      const parsed = TransformRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
         res.status(400).json({
           success: false,
           error: {
-            code: "MISSING_TEXT",
-            message: "Text field is required for transformation",
+            code: "VALIDATION_ERROR",
+            message: parsed.error.issues[0]?.message || "Invalid request payload",
           },
         });
         return;
       }
 
-      const parsedMode = SessionModeSchema.safeParse(rawMode || "quick_clean");
-      const mode = parsedMode.success ? parsedMode.data : "quick_clean";
+      const { text, mode } = parsed.data;
+      const userId = req.user?.id || `anon:${req.ip || "local"}`;
+      const cacheKey = buildCacheKey({
+        userId,
+        mode,
+        promptVersion: VOICE_AGENT_PROMPT_VERSION,
+        rawText: text,
+      });
 
-      const result = await processVoiceAgent(text, mode);
+      const cachedOutput = await getCachedVoiceOutput(cacheKey);
+      if (cachedOutput) {
+        await traceLlmCall({
+          userId,
+          requestId: req.requestId,
+          feature: "voice_agent",
+          model: "cache",
+          promptVersion: VOICE_AGENT_PROMPT_VERSION,
+          inputTokens: 0,
+          outputTokens: 0,
+          costUsd: 0,
+          latencyMs: 1,
+          cached: true,
+          fallbackUsed: false,
+          injectionFlagged: false,
+        });
+        res.status(200).json({
+          success: true,
+          cached: true,
+          data: cachedOutput,
+        });
+        return;
+      }
+
+      const result = await gatewayRunVoiceAgent({
+        rawText: text,
+        mode,
+        userId,
+        requestId: req.requestId,
+      });
+
+      await setCachedVoiceOutput({
+        cacheKey,
+        userId,
+        model: result.model,
+        promptVersion: result.promptVersion,
+        output: result.output,
+      });
 
       res.status(200).json({
         success: true,
-        data: result,
+        cached: false,
+        data: result.output,
       });
     } catch (err) {
       next(err);

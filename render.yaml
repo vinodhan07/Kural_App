@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: my-voice-backend
+    runtime: docker
+    rootDir: backend
+    plan: starter
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: GROQ_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

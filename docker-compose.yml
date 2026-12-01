@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - DATABASE_URL=file:/app/data/myvoice.db
+    volumes:
+      - myvoice_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/api/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  landing:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./landing-page:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+volumes:
+  myvoice_data:

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
 import { NoteCategory } from "@/constants/categories";
+import { getAuthSession } from "@/services/authStorage";
 
 export type SessionMode = "quick_clean" | "action" | "meeting" | "learning";
 
@@ -50,6 +51,11 @@ export async function processVoiceWithAgent(
   let uploadStatus: number;
   let responseText: string;
 
+  const session = await getAuthSession().catch(() => ({ token: null, user: null }));
+  const authHeaders: Record<string, string> = session.token
+    ? { Authorization: `Bearer ${session.token}` }
+    : {};
+
   try {
     if (Platform.OS === "web") {
       const audioBlob = await (await fetch(fileUri)).blob();
@@ -61,6 +67,7 @@ export async function processVoiceWithAgent(
       }
       const res = await fetch(endpoint, {
         method: "POST",
+        headers: authHeaders,
         body: formData,
       });
       uploadStatus = res.status;
@@ -70,6 +77,7 @@ export async function processVoiceWithAgent(
         uploadType: FileSystemUploadType.MULTIPART,
         fieldName: "audio",
         mimeType: "audio/m4a",
+        headers: authHeaders,
         parameters: {
           mode,
           ...(vocabularyPrompt ? { prompt: vocabularyPrompt } : {}),
@@ -88,6 +96,18 @@ export async function processVoiceWithAgent(
   }
 
   if (uploadStatus < 200 || uploadStatus >= 300) {
+    if (uploadStatus === 429) {
+      throw new TranscriptionError(
+        "Rate limit or daily quota reached. Please wait a moment and try again.",
+        "RATE_LIMITED"
+      );
+    }
+    if (uploadStatus === 401) {
+      throw new TranscriptionError(
+        "Your session has expired. Please sign in again.",
+        "UNAUTHORIZED"
+      );
+    }
     let errorMessage = `Server returned ${uploadStatus}`;
     try {
       const parsedBody = JSON.parse(responseText);

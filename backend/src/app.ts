@@ -1,22 +1,57 @@
 import express from "express";
 import cors from "cors";
+import { env } from "./config/env.js";
 import healthRouter from "./routes/health.js";
 import agentRouter from "./routes/agent.js";
 import { authRouter } from "./routes/authRoutes.js";
+import usageRouter from "./routes/usage.js";
+import jobsRouter from "./routes/jobs.js";
 import { globalErrorHandler } from "./middlewares/errorHandler.js";
+import { requestIdMiddleware } from "./observability/requestId.js";
+import { maintenanceMiddleware } from "./recovery/maintenance.js";
 
 export const app = express();
 
-// Security Headers (nosniff, frame denial, XSS protection)
+// Request ID + structured JSON request logging (L12)
+app.use(requestIdMiddleware);
+
+// Maintenance mode gate (L13)
+app.use(maintenanceMiddleware);
+
+// Security Headers (L08)
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("X-XSS-Protection", "1; mode=block");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   next();
 });
 
-// Middlewares
-app.use(cors({ origin: "*" })); // Permissive for Expo Go and local dev
+// CORS: strict allowlist in production, permissive for local Expo Go dev
+const allowedOrigins = env.CORS_ORIGIN.split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || env.NODE_ENV !== "production" || allowedOrigins.includes("*")) {
+        callback(null, true);
+        return;
+      }
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
+  })
+);
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
@@ -24,6 +59,8 @@ app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use("/api", healthRouter);
 app.use("/api/v1/agent", agentRouter);
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/usage", usageRouter);
+app.use("/api/v1/jobs", jobsRouter);
 
 // 404 Not Found fallback
 app.use((_req, res) => {

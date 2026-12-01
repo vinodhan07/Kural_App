@@ -19,6 +19,20 @@ export const VoiceCategorySchema = z.enum([
 
 export type VoiceCategory = z.infer<typeof VoiceCategorySchema>;
 
+export const TransformRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Text field is required for transformation")
+    .max(20000, "Text exceeds maximum length of 20,000 characters"),
+  mode: SessionModeSchema.default("quick_clean"),
+});
+
+export const VocabularyPromptSchema = z
+  .string()
+  .max(500, "Vocabulary prompt must be 500 characters or fewer")
+  .optional();
+
 export const VoiceAgentOutputSchema = z.object({
   cleanedText: z.string().describe("Text with filler words removed and grammar polished"),
   summary: z.string().describe("1-sentence executive headline of the speech"),
