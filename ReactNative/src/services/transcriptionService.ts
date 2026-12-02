@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
 import { NoteCategory } from "@/constants/categories";
 import { getAuthSession } from "@/services/authStorage";
+import { getAppSettings } from "@/services/settingsStorage";
+import { getBackendBaseUrl as getBackendUrl } from "@/services/apiConfig";
 
 export type SessionMode = "quick_clean" | "action" | "meeting" | "learning";
 
@@ -23,23 +25,6 @@ export class TranscriptionError extends Error {
   }
 }
 
-function getBackendUrl(): string {
-  if (__DEV__) {
-    if (Platform.OS === "web") {
-      return "http://localhost:5000";
-    }
-    return "http://192.168.1.5:5000";
-  }
-  const url = process.env.EXPO_PUBLIC_BACKEND_URL;
-  if (!url) {
-    throw new TranscriptionError(
-      "Backend URL not configured. Please set EXPO_PUBLIC_BACKEND_URL in your .env",
-      "CONFIG_ERROR"
-    );
-  }
-  return url.replace(/\/+$/, "");
-}
-
 export async function processVoiceWithAgent(
   fileUri: string,
   mode: SessionMode = "quick_clean",
@@ -51,7 +36,10 @@ export async function processVoiceWithAgent(
   let uploadStatus: number;
   let responseText: string;
 
-  const session = await getAuthSession().catch(() => ({ token: null, user: null }));
+  const [session, settings] = await Promise.all([
+    getAuthSession().catch(() => ({ token: null, user: null })),
+    getAppSettings(),
+  ]);
   const authHeaders: Record<string, string> = session.token
     ? { Authorization: `Bearer ${session.token}` }
     : {};
@@ -62,6 +50,7 @@ export async function processVoiceWithAgent(
       const formData = new FormData();
       formData.append("audio", audioBlob, "recording.m4a");
       formData.append("mode", mode);
+      formData.append("language", settings.language);
       if (vocabularyPrompt) {
         formData.append("prompt", vocabularyPrompt);
       }
@@ -80,6 +69,7 @@ export async function processVoiceWithAgent(
         headers: authHeaders,
         parameters: {
           mode,
+          language: settings.language,
           ...(vocabularyPrompt ? { prompt: vocabularyPrompt } : {}),
         },
       });
@@ -157,10 +147,11 @@ export async function transformNoteMode(
   const endpoint = `${backendBaseUrl}/api/v1/agent/transform`;
 
   try {
+    const settings = await getAppSettings();
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, mode }),
+      body: JSON.stringify({ text, mode, language: settings.language }),
     });
 
     if (!res.ok) {

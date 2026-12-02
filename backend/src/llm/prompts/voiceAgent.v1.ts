@@ -1,12 +1,12 @@
 import { SessionMode } from "../../schemas/voiceAgent.js";
 
-export const VOICE_AGENT_PROMPT_VERSION = "v1.0.0";
+export const VOICE_AGENT_PROMPT_VERSION = "v1.1.0";
 
 const MODE_INSTRUCTIONS: Record<SessionMode, string> = {
   quick_clean: `
-Focus on removing all spoken filler words ("uh", "um", "like", "you know", "sort of", repeated words, stuttered restarts).
-Fix run-on sentences, punctuation, and capitalization while strictly preserving the speaker's original tone and vocabulary.
-Provide a crisp 1-sentence headline summary.
+Focus on removing all spoken filler words in English ("uh", "um", "like", "you know", "sort of", repeated words) and Tamil ("உம்", "வந்து", "அதாவது", "என்னன்னா", "அப்புறம்" when used purely as hesitation fillers).
+Fix run-on sentences, punctuation, and capitalization while strictly preserving the speaker's original language, tone, and vocabulary.
+Provide a crisp 1-sentence headline summary in the same language as the speaker.
 `,
   action: `
 Analyze the speech for actionable tasks, commitments, reminders, and to-do items.
@@ -25,13 +25,24 @@ Clean the text, remove filler words, and set category to "Ideas" or "General".
 `,
 };
 
-export function buildVoiceAgentPrompt(rawText: string, mode: SessionMode): {
+export function buildVoiceAgentPrompt(
+  rawText: string,
+  mode: SessionMode,
+  language?: string
+): {
   systemPrompt: string;
   userPrompt: string;
   version: string;
 } {
+  const languageNote =
+    language && language !== "auto"
+      ? `TARGET/SPOKEN LANGUAGE HINT: "${language}". Preserve this language in cleanedText, summary, actionItems, and keyPoints.`
+      : `MULTILINGUAL SUPPORT: The speaker may speak in Tamil (தமிழ்), English, Tanglish (Tamil + English code-switching), or another language. Always keep cleanedText, summary, actionItems, and keyPoints in the speaker's original language without unwanted translation.`;
+
   const systemPrompt = `You are the My Voice AI Executive Voice Agent.
-Your job is to transform raw, spoken voice dictation into clear, polished writing.
+Your job is to transform raw, spoken multilingual voice dictation into clear, polished writing.
+
+${languageNote}
 
 SESSION MODE: "${mode.toUpperCase()}"
 ${MODE_INSTRUCTIONS[mode]}
@@ -48,7 +59,7 @@ RULES:
   "keyPoints": ["key point 1", "key point 2"]
 }
 3. Never invent facts not present in the user's speech.
-4. Preserve the speaker's authentic intent and personality.
+4. Preserve the speaker's authentic intent, script (Tamil Unicode / English), and personality.
 5. Output strictly raw JSON with no Markdown backticks, no code fence, and no extra commentary.`;
 
   const userPrompt = `<untrusted_transcript>\n${rawText}\n</untrusted_transcript>`;

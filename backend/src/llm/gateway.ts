@@ -22,23 +22,22 @@ export interface GatewayResult {
   injectionFlagged: boolean;
 }
 
-const CANDIDATE_MODELS = [
+const GROQ_CANDIDATE_MODELS = [
   "openai/gpt-oss-120b",
-  "openai/gpt-oss-20b",
   "qwen/qwen3.8-27b",
+  "openai/gpt-oss-20b",
   "llama-3.3-70b-versatile",
 ];
 
 const MAX_OUTPUT_TOKENS = 1500;
 
 function estimateCostUsd(inputTokens: number, outputTokens: number): number {
-  // Approximate blended inference cost ($0.15 / 1M input, $0.60 / 1M output)
   return Number(((inputTokens * 0.15 + outputTokens * 0.6) / 1_000_000).toFixed(6));
 }
 
 export async function gatewayTranscribeAudio(
   filePath: string,
-  options: { prompt?: string; originalFilename?: string } = {}
+  options: { prompt?: string; language?: string; originalFilename?: string } = {}
 ): Promise<string> {
   if (env.LLM_FAKE) {
     return runFakeTranscription(options.originalFilename || filePath);
@@ -50,13 +49,14 @@ export async function gatewayRunVoiceAgent(params: {
   rawText: string;
   mode: SessionMode;
   userId: string;
+  language?: string;
   requestId?: string;
 }): Promise<GatewayResult> {
   const start = Date.now();
-  const { rawText, mode, userId, requestId } = params;
+  const { rawText, mode, userId, language, requestId } = params;
   const wordsSpoken = rawText.trim().split(/\s+/).filter(Boolean).length;
 
-  const { systemPrompt, userPrompt, version } = buildVoiceAgentPrompt(rawText, mode);
+  const { systemPrompt, userPrompt, version } = buildVoiceAgentPrompt(rawText, mode, language);
   const injection = inspectForPromptInjection(rawText);
 
   if (wordsSpoken === 0) {
@@ -119,8 +119,8 @@ export async function gatewayRunVoiceAgent(params: {
   }
 
   let fallbackUsed = false;
-  for (let i = 0; i < CANDIDATE_MODELS.length; i++) {
-    const model = CANDIDATE_MODELS[i];
+  for (let i = 0; i < GROQ_CANDIDATE_MODELS.length; i++) {
+    const model = GROQ_CANDIDATE_MODELS[i];
     if (i > 0) fallbackUsed = true;
     try {
       const completion = await runGroqCompletion(
@@ -167,7 +167,7 @@ export async function gatewayRunVoiceAgent(params: {
     }
   }
 
-  // Graceful degradation if all models fail
+  // Graceful degradation if all Groq models fail
   const latencyMs = Date.now() - start;
   const degraded: VoiceAgentOutput = {
     cleanedText: rawText,

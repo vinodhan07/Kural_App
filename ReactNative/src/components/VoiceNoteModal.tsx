@@ -23,6 +23,7 @@ import { persistAudioFile } from "@/services/audioStorage";
 import { setRecordingAudioModeAsync } from "@/services/audioMode";
 import { listWords, buildVocabularyPrompt } from "@/services/dictionaryStorage";
 import { listSnippets } from "@/services/snippetStorage";
+import { useAuth } from "@/context/AuthContext";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface VoiceNoteModalProps {
@@ -44,6 +45,8 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
   onNoteCreated,
 }) => {
   "use no memo";
+
+  const { user } = useAuth();
 
   const [selectedMode, setSelectedMode] = useState<SessionMode>("action");
   const [isRecording, setIsRecording] = useState(false);
@@ -154,6 +157,7 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
         audioUri: persistentAudioUri,
         durationMs,
         expansionsApplied: 0,
+        userId: user?.id,
       });
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

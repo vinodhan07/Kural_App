@@ -1,0 +1,156 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e9]:
+    - generic [ref=f2e14]:
+      - generic [ref=f2e16]:
+        - generic [ref=f2e17]:
+          - button "Open Menu" [ref=f2e18] [cursor=pointer]:
+            - generic [ref=f2e19]: 
+          - generic [ref=f2e20]: குரல்
+        - generic [ref=f2e31]:
+          - generic [ref=f2e34]:
+            - generic [ref=f2e35]: 30 words
+            - generic [ref=f2e36]: spoken so far
+            - generic [ref=f2e37]: You've written 1 Dr. Seuss book!
+          - generic [ref=f2e40]:
+            - generic [ref=f2e41]: 1 mins saved
+            - generic [ref=f2e42]: productive time saved
+            - generic [ref=f2e43]: Speaking is 5.2x faster than typing on your phone!
+          - generic [ref=f2e46]:
+            - generic [ref=f2e47]: 1 weeks
+            - generic [ref=f2e48]: consistent dictation
+            - generic [ref=f2e49]: Active 1-day streak — habit forming!
+          - generic [ref=f2e52]:
+            - generic [ref=f2e53]: 207 WPM
+            - generic [ref=f2e54]: speaking velocity
+            - generic [ref=f2e55]: Top 2% of My Voice speakers — speaking at the speed of thought!
+        - generic [ref=f2e62]:
+          - generic [ref=f2e63] [cursor=pointer]:
+            - generic [ref=f2e64]: 
+            - generic [ref=f2e65]: All (2)
+          - generic [ref=f2e66] [cursor=pointer]:
+            - generic [ref=f2e67]: 
+            - generic [ref=f2e68]: General (2)
+          - generic [ref=f2e69] [cursor=pointer]:
+            - generic [ref=f2e70]: 
+            - generic [ref=f2e71]: Work
+          - generic [ref=f2e72] [cursor=pointer]:
+            - generic [ref=f2e73]: 
+            - generic [ref=f2e74]: Tasks
+          - generic [ref=f2e75] [cursor=pointer]:
+            - generic [ref=f2e76]: 
+            - generic [ref=f2e77]: Personal
+        - generic [ref=f2e78]:
+          - generic [ref=f2e79]:
+            - generic [ref=f2e80]: Voice Stream
+            - generic [ref=f2e83]: Today · Dec 1, 2026
+          - generic [ref=f2e84]:
+            - generic [ref=f2e85]: 2 notes
+            - generic [ref=f2e87] [cursor=pointer]:
+              - generic [ref=f2e88]: All Notes
+              - generic [ref=f2e89]: 
+        - generic [ref=f2e90]:
+          - generic [ref=f2e93] [cursor=pointer]:
+            - generic [ref=f2e94]:
+              - generic [ref=f2e95]:
+                - 'button "Category: General" [ref=f2e96]':
+                  - generic [ref=f2e97]: 
+                  - generic [ref=f2e98]: General
+                - 'button "Mode: Clean. Tap to convert mode" [ref=f2e99]':
+                  - generic [ref=f2e100]: 
+                  - generic [ref=f2e101]: Clean
+                  - generic [ref=f2e102]: 
+              - generic [ref=f2e103]:
+                - generic [ref=f2e104]: 15w
+                - generic [ref=f2e105]: 10:56 pm
+            - generic [ref=f2e106]:
+              - generic [ref=f2e107]: 
+              - generic [ref=f2e108]: This is a simulated transcription from recording.m4a. Please send the project update by 5
+            - generic [ref=f2e109]: This is a simulated transcription from recording.m4a. Please send the project update by 5 PM.
+            - generic [ref=f2e111]:
+              - generic [ref=f2e112]:
+                - button "Play audio recording" [ref=f2e113]:
+                  - generic [ref=f2e114]: 
+                  - generic [ref=f2e115]: 0:03
+                - button "Copy note text" [ref=f2e116]:
+                  - generic [ref=f2e117]: 
+                  - generic [ref=f2e118]: Copy
+                - button "Edit note" [ref=f2e119]:
+                  - generic [ref=f2e120]: 
+                  - generic [ref=f2e121]: Edit
+              - generic [ref=f2e122]:
+                - button "Share note" [ref=f2e123]:
+                  - generic [ref=f2e124]: 
+                - button "Delete note" [ref=f2e125]:
+                  - generic [ref=f2e126]: 
+          - generic [ref=f2e129] [cursor=pointer]:
+            - generic [ref=f2e130]:
+              - generic [ref=f2e131]:
+                - 'button "Category: General" [ref=f2e132]':
+                  - generic [ref=f2e133]: 
+                  - generic [ref=f2e134]: General
+                - 'button "Mode: Clean. Tap to convert mode" [ref=f2e135]':
+                  - generic [ref=f2e136]: 
+                  - generic [ref=f2e137]: Clean
+                  - generic [ref=f2e138]: 
+              - generic [ref=f2e139]:
+                - generic [ref=f2e140]: 15w
+                - generic [ref=f2e141]: 10:56 pm
+            - generic [ref=f2e142]:
+              - generic [ref=f2e143]: 
+              - generic [ref=f2e144]: This is a simulated transcription from recording.m4a. Please send the project update by 5
+            - generic [ref=f2e145]: This is a simulated transcription from recording.m4a. Please send the project update by 5 PM.
+            - generic [ref=f2e147]:
+              - generic [ref=f2e148]:
+                - button "Play audio recording" [ref=f2e149]:
+                  - generic [ref=f2e150]: 
+                  - generic [ref=f2e151]: 0:05
+                - button "Copy note text" [ref=f2e152]:
+                  - generic [ref=f2e153]: 
+                  - generic [ref=f2e154]: Copy
+                - button "Edit note" [ref=f2e155]:
+                  - generic [ref=f2e156]: 
+                  - generic [ref=f2e157]: Edit
+              - generic [ref=f2e158]:
+                - button "Share note" [ref=f2e159]:
+                  - generic [ref=f2e160]: 
+                - button "Delete note" [ref=f2e161]:
+                  - generic [ref=f2e162]: 
+      - generic [ref=f2e163]:
+        - generic "Tap to speak" [ref=f2e165] [cursor=pointer]:
+          - generic [ref=f2e166]: 
+          - generic [ref=f2e168]:
+            - generic [ref=f2e169]: Tap to Flow
+            - generic [ref=f2e170]: Voice AI · Speak freely
+        - generic "Create quick note" [ref=f2e171] [cursor=pointer]: 
+    - tablist [ref=f2e174]:
+      - tab "  Home" [selected] [ref=f2e176] [cursor=pointer]:
+        - generic [ref=f2e177]:
+          - generic [ref=f2e178]: 
+          - generic [ref=f2e182]: 
+        - generic [ref=f2e186]: Home
+      - tab "  Notes" [ref=f2e188] [cursor=pointer]:
+        - generic [ref=f2e189]:
+          - generic [ref=f2e190]: 
+          - generic [ref=f2e194]: 
+        - generic [ref=f2e198]: Notes
+      - tab "  Snippets" [ref=f2e200] [cursor=pointer]:
+        - generic [ref=f2e201]:
+          - generic [ref=f2e202]: 
+          - generic [ref=f2e206]: 
+        - generic [ref=f2e210]: Snippets
+  - dialog [ref=f2e212]:
+    - generic [ref=f2e214]:
+      - generic [ref=f2e215]:
+        - button "Open Account" [active] [ref=f2e216] [cursor=pointer]:
+          - generic [ref=f2e219]: RID 2982
+          - generic [ref=f2e220]: ridedit2982@gmail.com
+        - generic [ref=f2e222]:
+          - button "Report an issue" [ref=f2e223] [cursor=pointer]:
+            - generic [ref=f2e224]: 
+          - button "Share feedback" [ref=f2e226] [cursor=pointer]:
+            - generic [ref=f2e227]: 
+          - button "Settings" [ref=f2e230] [cursor=pointer]:
+            - generic [ref=f2e231]: 
+          - button "Account" [ref=f2e233] [cursor=pointer]:
+            - generic [ref=f2e234]: 
+      - button "Close menu" [ref=f2e236] [cursor=pointer]

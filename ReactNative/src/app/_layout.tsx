@@ -18,10 +18,10 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigationContent() {
-  const { isAuthenticated, isGuestSession, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
-  // Show login landing if not authenticated and not in an active guest session
-  const showLoginLanding = !isAuthenticated && !isGuestSession;
+  // Strictly require authentication before accessing the app
+  const showLoginLanding = !isAuthenticated;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

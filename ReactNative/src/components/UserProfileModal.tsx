@@ -19,6 +19,7 @@ interface UserProfileModalProps {
   onClose: () => void;
   reason?: "default" | "credit_limit";
   totalWords?: number;
+  initialAuthMethod?: "google" | "email";
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -26,11 +27,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onClose,
   reason = "default",
   totalWords = 0,
+  initialAuthMethod = "google",
 }) => {
   const {
     user,
     isAuthenticated,
-    guestCredits,
     promptGoogleSignIn,
     sendEmailOtp,
     verifyEmailOtp,
@@ -38,10 +39,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   } = useAuth();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [authMethod, setAuthMethod] = useState<"google" | "email">("google");
+  const [authMethod, setAuthMethod] = useState<"google" | "email">(initialAuthMethod);
   const [emailInput, setEmailInput] = useState("");
   const [codeInput, setCodeInput] = useState("");
   const [codeSent, setCodeSent] = useState(false);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+
+  const handleClose = () => {
+    setAuthMethod(initialAuthMethod);
+    setCodeSent(false);
+    setCodeInput("");
+    setDevOtpHint(null);
+    onClose();
+  };
 
   const handleGoogleSignIn = async () => {
     setIsSubmitting(true);
@@ -49,7 +59,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     setIsSubmitting(false);
 
     if (success) {
-      onClose();
+      handleClose();
     }
   };
 
@@ -62,12 +72,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await sendEmailOtp(trimmed);
+      const res = await sendEmailOtp(trimmed);
       setCodeSent(true);
-      Alert.alert(
-        "Verification Code Sent",
-        `A 6-digit verification code has been sent to ${trimmed}. Please check your email inbox and enter the code below.`
-      );
+      if (__DEV__ && res?.devCode) {
+        setDevOtpHint(res.devCode);
+        setCodeInput(res.devCode);
+      } else {
+        setDevOtpHint(null);
+        Alert.alert(
+          "Verification Code Sent",
+          `A 6-digit verification code has been sent to ${trimmed}. Please check your email inbox and enter the code below.`
+        );
+      }
     } catch (err) {
       Alert.alert("Error", err instanceof Error ? err.message : "Failed to send code.");
     } finally {
@@ -87,7 +103,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setIsSubmitting(true);
       const success = await verifyEmailOtp(trimmedEmail, trimmedCode);
       if (success) {
-        onClose();
+        handleClose();
       }
     } catch (err) {
       Alert.alert("Verification Failed", err instanceof Error ? err.message : "Invalid code. Please try again.");
@@ -145,23 +161,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
               <View style={{ flex: 1 }}>
                 <Text style={styles.sheetTitle}>
-                  {isAuthenticated
-                    ? user?.displayName || "Voice Member"
-                    : isCreditLimit
-                    ? "Free Trial Completed"
-                    : "Account & Profile"}
+                  {isAuthenticated ? user?.displayName || "Voice Member" : "Account & Sign In"}
                 </Text>
                 <Text style={styles.sheetSubtitle} numberOfLines={1}>
-                  {isAuthenticated
-                    ? user?.email
-                    : isCreditLimit
-                    ? "3 of 3 trial notes used"
-                    : `Guest Mode · ${guestCredits} free notes remaining`}
+                  {isAuthenticated ? user?.email : "Sign in to access your private voice notes"}
                 </Text>
               </View>
             </View>
 
-            <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
+            <Pressable onPress={handleClose} hitSlop={8} style={styles.closeBtn}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
             </Pressable>
           </View>
@@ -233,18 +241,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             /* Unauthenticated / Trial Completed View */
             <View style={styles.content}>
               <View style={styles.guestInfoBox}>
-                <View style={styles.guestCreditRow}>
-                  <Ionicons
-                    name={guestCredits <= 0 ? "lock-closed" : "sparkles"}
-                    size={16}
-                    color={guestCredits <= 0 ? "#EF4444" : "#F59E0B"}
-                  />
-                  <Text style={styles.guestCreditValue}>
-                    {guestCredits} / 3 Free Voice Notes
-                  </Text>
-                </View>
                 <Text style={styles.guestInfoText}>
-                  Sign in with Google or a verification code to create notes, tasks, and meeting summaries without limits.
+                  Sign in with Google or a verification code to create and sync your private notes, tasks, and meeting summaries.
                 </Text>
               </View>
 
@@ -309,6 +307,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   ) : (
                     <>
                       <Text style={styles.inputLabel}>Enter 6-digit code sent to {emailInput}</Text>
+                      {__DEV__ && devOtpHint ? (
+                        <Text style={[styles.inputLabel, { color: colors.heroOrange }]}>
+                          Dev OTP auto-filled: {devOtpHint}
+                        </Text>
+                      ) : null}
                       <TextInput
                         style={styles.textInput}
                         placeholder="123456"

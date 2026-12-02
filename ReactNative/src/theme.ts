@@ -1,27 +1,29 @@
 export const colors = {
-  bg: "#0D0F12",
-  surface: "#15181F",
-  surfaceRaised: "#1C2028",
-  surfaceWhite: "#15181F",
-  border: "#222731",
-  borderSubtle: "#181D25",
-  textPrimary: "#F8FAFC",
-  textSecondary: "#94A3B8",
-  textTertiary: "#64748B",
-  textDark: "#F8FAFC",
-  textDarkMuted: "#94A3B8",
-  // VibeMove Signature Palette: Vibrant Coral-Orange + Matte Emerald + Clean Minimalist Surfaces
-  heroOrange: "#FF5E3A",
+  // KURAL Brand Guide: Soft Light-Green Canvas + Pure White Containers + VHX Orange (#FF7A00) Highlights
+  bg: "#F2F7F4",
+  surface: "#FFFFFF",
+  surfaceRaised: "#FFFFFF",
+  surfaceWhite: "#FFFFFF",
+  creamWhite: "#FAF7F2",
+  pureWhite: "#FFFFFF",
+  border: "#DCE7E0",
+  borderSubtle: "#EAF1EC",
+  textPrimary: "#111827",
+  textSecondary: "#4B5563",
+  textTertiary: "#6B7280",
+  textDark: "#111827",
+  textDarkMuted: "#4B5563",
+  heroOrange: "#FF7A00",
   heroGreen: "#10B981",
-  accent: "#FF5E3A",
-  accentOrange: "#FF5E3A",
+  accent: "#FF7A00",
+  accentOrange: "#FF7A00",
   accentGreen: "#10B981",
-  accentMuted: "rgba(255, 94, 58, 0.15)",
-  accentGlow: "rgba(255, 94, 58, 0.3)",
+  accentMuted: "rgba(255, 122, 0, 0.14)",
+  accentGlow: "rgba(255, 122, 0, 0.28)",
   danger: "#EF4444",
-  dangerMuted: "rgba(239, 68, 68, 0.15)",
+  dangerMuted: "rgba(239, 68, 68, 0.12)",
   success: "#10B981",
-  successMuted: "rgba(16, 185, 129, 0.15)",
+  successMuted: "rgba(16, 185, 129, 0.14)",
 };
 
 export const fonts = {
@@ -48,4 +50,3 @@ export const spacing = {
   lg: 24,
   xl: 32,
 };
-

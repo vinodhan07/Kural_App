@@ -7,7 +7,6 @@ import {
   Pressable,
   Alert,
   Share,
-  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -48,7 +47,10 @@ import { AnimatedNoteCard } from "@/components/AnimatedNoteCard";
 import { ManualNoteModal } from "@/components/ManualNoteModal";
 import CategoryPickerModal from "@/components/CategoryPickerModal";
 import ModePickerModal from "@/components/ModePickerModal";
-import { UserProfileModal } from "@/components/UserProfileModal";
+import { AppDrawerMenu } from "@/components/AppDrawerMenu";
+import { AccountModal } from "@/components/AccountModal";
+import { SettingsModal } from "@/components/SettingsModal";
+import { FeedbackModal, FeedbackTab } from "@/components/FeedbackModal";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateGroup } from "@/utils/dateFormatter";
 
@@ -67,28 +69,39 @@ export default function HomeScreen() {
   const [manualModalVisible, setManualModalVisible] = useState(false);
   const [noteToEdit, setNoteToEdit] = useState<VoiceNote | null>(null);
   const [insights, setInsights] = useState<Insights | null>(null);
-  const [profileModalVisible, setProfileModalVisible] = useState(false);
-  const [profileModalReason, setProfileModalReason] = useState<"default" | "credit_limit">("default");
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [feedbackVisible, setFeedbackVisible] = useState(false);
+  const [feedbackTab, setFeedbackTab] = useState<FeedbackTab>("issue");
 
-  const { isAuthenticated, user, guestCredits, consumeCredit } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 100);
   const recordingStartedAt = useRef(0);
 
   const refreshNotes = useCallback(async () => {
-    const stored = await listNotes();
+    if (!user?.id) {
+      setNotes([]);
+      return;
+    }
+    const stored = await listNotes({ userId: user.id });
     setNotes(stored);
-  }, []);
+  }, [user]);
 
   const refreshInsights = useCallback(async () => {
+    if (!user?.id) {
+      setInsights(null);
+      return;
+    }
     try {
-      const data = await computeInsights(70);
+      const data = await computeInsights(70, user.id);
       setInsights(data);
     } catch (e) {
       console.warn("Failed to compute insights:", e);
     }
-  }, []);
+  }, [user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -112,9 +125,8 @@ export default function HomeScreen() {
   }, [refreshNotes, refreshInsights, user]);
 
   async function startRecording() {
-    if (!isAuthenticated && guestCredits <= 0) {
-      setProfileModalReason("credit_limit");
-      setProfileModalVisible(true);
+    if (!isAuthenticated) {
+      setAccountModalVisible(true);
       return;
     }
 
@@ -187,11 +199,11 @@ export default function HomeScreen() {
           summary: agentResult.summary ?? null,
           actionItems: agentResult.actionItems ?? [],
           keyPoints: agentResult.keyPoints ?? [],
+          userId: user?.id,
         });
 
         setNotes((prev) => [note, ...prev]);
         await refreshInsights();
-        await consumeCredit();
       }
     } catch (error) {
       const message =
@@ -318,6 +330,7 @@ export default function HomeScreen() {
         category,
         durationMs: 0,
         expansionsApplied: 0,
+        userId: user?.id,
       });
       setNotes((prev) => [newNote, ...prev]);
     }
@@ -332,20 +345,37 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<"All" | NoteCategory>("All");
   const [sessionMode] = useState<SessionMode>("quick_clean");
 
-  // Filtered voice notes
+  // Filtered & date-grouped voice notes
   const filteredNotes = useMemo(() => {
     if (selectedCategory === "All") return notes.slice(0, 15);
     return notes.filter((n) => n.category === selectedCategory).slice(0, 15);
   }, [notes, selectedCategory]);
 
+  const groupedNotes = useMemo(() => {
+    const groups: { dateLabel: string; items: VoiceNote[] }[] = [];
+    const map = new Map<string, VoiceNote[]>();
+    for (const note of filteredNotes) {
+      const label = formatDateGroup(note.createdAt);
+      const bucket = map.get(label);
+      if (bucket) {
+        bucket.push(note);
+      } else {
+        const list = [note];
+        map.set(label, list);
+        groups.push({ dateLabel: label, items: list });
+      }
+    }
+    return groups;
+  }, [filteredNotes]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Top App Bar: Hamburger on Left, My Voice in Center, New Note on Right */}
+        {/* Top App Bar: Menu on Left, குரல் in Center, Empty on Right */}
         <View style={styles.topBar}>
           <Pressable
             hitSlop={8}
-            onPress={() => router.push("/(tabs)/history")}
+            onPress={() => setDrawerVisible(true)}
             accessibilityRole="button"
             accessibilityLabel="Open Menu"
             style={styles.iconBtn}
@@ -361,65 +391,11 @@ export default function HomeScreen() {
               <View style={[styles.brandBar, { height: 22 }]} />
               <View style={[styles.brandBar, { height: 12 }]} />
             </View>
-            <Text style={styles.brandTitle}>My Voice</Text>
+            <Text style={styles.brandTitle}>KURAL</Text>
           </View>
 
-          <View style={styles.topBarRightActions}>
-            <Pressable
-              hitSlop={8}
-              onPress={() => {
-                setNoteToEdit(null);
-                setManualModalVisible(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Create Note"
-              style={styles.iconBtn}
-            >
-              <Ionicons name="create-outline" size={19} color={colors.textPrimary} />
-            </Pressable>
-
-            <Pressable
-              hitSlop={8}
-              onPress={() => {
-                setProfileModalReason("default");
-                setProfileModalVisible(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="User Profile and Credits"
-              style={[
-                styles.profilePillBtn,
-                !isAuthenticated && guestCredits <= 0 && styles.profilePillExhausted,
-              ]}
-            >
-              {isAuthenticated ? (
-                user?.avatarUrl ? (
-                  <Image source={{ uri: user.avatarUrl }} style={styles.topBarAvatarImage} />
-                ) : (
-                  <View style={styles.userAvatarCircle}>
-                    <Text style={styles.userAvatarInitial}>
-                      {(user?.displayName || user?.email || "U").charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
-                )
-              ) : (
-                <View style={styles.guestCreditRow}>
-                  <Ionicons
-                    name={guestCredits <= 0 ? "lock-closed" : "sparkles"}
-                    size={11}
-                    color={guestCredits <= 0 ? "#EF4444" : "#F59E0B"}
-                  />
-                  <Text
-                    style={[
-                      styles.guestCreditText,
-                      guestCredits <= 0 && styles.guestCreditTextExhausted,
-                    ]}
-                  >
-                    {guestCredits}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          </View>
+          {/* Invisible right spacer (no circle/border) */}
+          <View style={styles.topBarRightSpacer} />
         </View>
 
         {/* Swipable Hero Metric Container (Words Spoken, Time Saved, Weeks, WPM) */}
@@ -544,30 +520,35 @@ export default function HomeScreen() {
               )}
             </View>
           ) : (
-            filteredNotes.map((item, index) => (
-              <AnimatedNoteCard
-                key={item.id}
-                note={item}
-                index={index}
-                showChecklist={false}
-                isPlaying={activePlayingNoteId === item.id}
-                onPlay={() => setActivePlayingNoteId(item.id)}
-                onPause={() => {
-                  if (activePlayingNoteId === item.id) {
-                    setActivePlayingNoteId(null);
-                  }
-                }}
-                onCategoryPress={() => setCategoryPickerNote(item)}
-                onModePress={() => setModePickerNote(item)}
-                onEdit={() => {
-                  setNoteToEdit(item);
-                  setManualModalVisible(true);
-                }}
-                onShare={() => shareNote(item.text)}
-                onCopy={() => copyNote(item.text)}
-                onDelete={() => removeNote(item.id)}
-                onToggleActionItem={(itemId) => handleToggleActionItem(item.id, itemId)}
-              />
+            groupedNotes.map((group) => (
+              <View key={group.dateLabel} style={styles.dateGroupSection}>
+                <Text style={styles.dateGroupTitle}>{group.dateLabel}</Text>
+                {group.items.map((item, index) => (
+                  <AnimatedNoteCard
+                    key={item.id}
+                    note={item}
+                    index={index}
+                    showChecklist={false}
+                    isPlaying={activePlayingNoteId === item.id}
+                    onPlay={() => setActivePlayingNoteId(item.id)}
+                    onPause={() => {
+                      if (activePlayingNoteId === item.id) {
+                        setActivePlayingNoteId(null);
+                      }
+                    }}
+                    onCategoryPress={() => setCategoryPickerNote(item)}
+                    onModePress={() => setModePickerNote(item)}
+                    onEdit={() => {
+                      setNoteToEdit(item);
+                      setManualModalVisible(true);
+                    }}
+                    onShare={() => shareNote(item.text)}
+                    onCopy={() => copyNote(item.text)}
+                    onDelete={() => removeNote(item.id)}
+                    onToggleActionItem={(itemId) => handleToggleActionItem(item.id, itemId)}
+                  />
+                ))}
+              </View>
             ))
           )}
         </View>
@@ -583,8 +564,7 @@ export default function HomeScreen() {
         onStopRecording={stopRecording}
         onCancelRecording={cancelRecording}
         onCreditExhausted={() => {
-          setProfileModalReason("credit_limit");
-          setProfileModalVisible(true);
+          setAccountModalVisible(true);
         }}
         onOpenManualNote={() => {
           setNoteToEdit(null);
@@ -623,12 +603,42 @@ export default function HomeScreen() {
         onSave={handleSaveManualNote}
       />
 
-      {/* User Profile, Google Sign-In & 3-Credit Exhaustion Modal */}
-      <UserProfileModal
-        visible={profileModalVisible}
-        reason={profileModalReason}
+      {/* Slide-Over Navigation Drawer */}
+      <AppDrawerMenu
+        visible={drawerVisible}
+        onClose={() => setDrawerVisible(false)}
+        onOpenAccount={() => setAccountModalVisible(true)}
+        onOpenSettings={() => setSettingsModalVisible(true)}
+        onOpenFeedback={(tab) => {
+          setFeedbackTab(tab);
+          setFeedbackVisible(true);
+        }}
+      />
+
+      {/* Tabbed Report Issue & Share Feedback Modal */}
+      <FeedbackModal
+        key={feedbackTab}
+        visible={feedbackVisible}
+        initialTab={feedbackTab}
+        onClose={() => setFeedbackVisible(false)}
+      />
+
+      {/* Account Screen Modal */}
+      <AccountModal
+        visible={accountModalVisible}
+        onClose={() => setAccountModalVisible(false)}
         totalWords={insights?.totalWords ?? 0}
-        onClose={() => setProfileModalVisible(false)}
+        wpm={insights?.wpm ?? 0}
+      />
+
+      {/* Settings Screen Modal */}
+      <SettingsModal
+        visible={settingsModalVisible}
+        onClose={() => setSettingsModalVisible(false)}
+        onStoragePolicyApplied={() => {
+          void refreshNotes();
+          void refreshInsights();
+        }}
       />
     </SafeAreaView>
   );
@@ -659,6 +669,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  topBarRightSpacer: {
+    width: 36,
+    height: 36,
+  },
+  dateGroupSection: {
+    gap: 8,
+    marginBottom: 8,
+  },
+  dateGroupTitle: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    letterSpacing: 0.5,
+    color: colors.heroOrange,
+    textTransform: "uppercase",
+    marginTop: 4,
+    marginBottom: 2,
   },
   topBarRightActions: {
     flexDirection: "row",

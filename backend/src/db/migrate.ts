@@ -75,6 +75,16 @@ const MIGRATIONS: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_jobs_user_id ON jobs(user_id)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_user_idempotency ON jobs(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS feedback_submissions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    tab_type TEXT NOT NULL,
+    request_type TEXT NOT NULL,
+    message TEXT NOT NULL,
+    attachment_name TEXT,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_feedback_user_id ON feedback_submissions(user_id)`,
 ];
 
 let migrated = false;

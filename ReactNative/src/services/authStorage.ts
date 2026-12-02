@@ -1,10 +1,9 @@
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { GUEST_INITIAL_CREDITS, UserProfile } from "@/types/auth";
+import { UserProfile } from "@/types/auth";
 
 const TOKEN_KEY = "myvoice_auth_token";
 const USER_KEY = "myvoice_user_profile";
-const GUEST_CREDITS_KEY = "myvoice_guest_credits";
 
 async function setStorageItem(key: string, value: string): Promise<void> {
   if (Platform.OS === "web") {
@@ -75,41 +74,5 @@ export async function clearAuthSession(): Promise<void> {
     await removeStorageItem(USER_KEY);
   } catch (err) {
     console.error("Failed to clear auth session:", err);
-  }
-}
-
-export async function getGuestCredits(): Promise<number> {
-  try {
-    const stored = await getStorageItem(GUEST_CREDITS_KEY);
-    if (stored === null) {
-      // First time guest entry: initialize to GUEST_INITIAL_CREDITS (3)
-      await setStorageItem(GUEST_CREDITS_KEY, String(GUEST_INITIAL_CREDITS));
-      return GUEST_INITIAL_CREDITS;
-    }
-    const parsed = parseInt(stored, 10);
-    return isNaN(parsed) ? GUEST_INITIAL_CREDITS : parsed;
-  } catch (err) {
-    console.warn("Failed to read guest credits, fallback to default:", err);
-    return GUEST_INITIAL_CREDITS;
-  }
-}
-
-export async function decrementGuestCredit(): Promise<number> {
-  try {
-    const current = await getGuestCredits();
-    const updated = Math.max(0, current - 1);
-    await setStorageItem(GUEST_CREDITS_KEY, String(updated));
-    return updated;
-  } catch (err) {
-    console.error("Failed to decrement guest credit:", err);
-    return 0;
-  }
-}
-
-export async function resetGuestCredits(): Promise<void> {
-  try {
-    await setStorageItem(GUEST_CREDITS_KEY, String(GUEST_INITIAL_CREDITS));
-  } catch (err) {
-    console.error("Failed to reset guest credits:", err);
   }
 }

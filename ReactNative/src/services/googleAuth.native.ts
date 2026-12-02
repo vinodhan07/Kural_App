@@ -16,7 +16,7 @@ const hasNativeModule = Boolean(
 
 if (hasNativeModule) {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require("@react-native-google-signin/google-signin");
     GoogleSignin = mod.GoogleSignin;
     statusCodes = mod.statusCodes;
@@ -81,7 +81,10 @@ class NativeGoogleAuthService implements GoogleAuthService {
             : undefined,
         };
       } catch (error: any) {
-        console.error("[GoogleAuth.native] Native Sign-in error:", error);
+        console.warn("[GoogleAuth.native] Native Sign-in error:", {
+          code: error?.code,
+          message: error?.message,
+        });
 
         if (statusCodes) {
           if (error.code === statusCodes.SIGN_IN_CANCELLED) {
@@ -93,72 +96,30 @@ class NativeGoogleAuthService implements GoogleAuthService {
               success: false,
               error: "Google Play Services is not available or needs an update on your Android device.",
             };
+          } else if (String(error?.code) === "10" || String(error?.message || "").includes("DEVELOPER_ERROR")) {
+            return {
+              success: false,
+              error: "Google Sign-In configuration mismatch (check Android SHA-1 and Web Client ID in Google Cloud Console).",
+            };
           }
         }
 
         return {
           success: false,
-          error: error?.message || "Google sign-in failed. Please try again.",
+          error: "Google sign-in failed. Please try again or use Email Sign-In.",
         };
       }
     }
 
-    // 2. In-App WebBrowser Auth flow (Runs inside standard Expo Go)
-    try {
-      const redirectUri = "https://auth.expo.io/@vinodhan/my-voice";
-      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
-        this.webClientId
-      )}&response_type=token%20id_token&scope=${encodeURIComponent(
-        "email profile openid"
-      )}&redirect_uri=${encodeURIComponent(redirectUri)}&nonce=${Date.now()}`;
-
-      const authResult = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
-
-      if (authResult.type === "cancel" || authResult.type === "dismiss") {
-        return { success: false, cancelled: true };
-      }
-
-      if (authResult.type === "success" && authResult.url) {
-        const hash = authResult.url.split("#")[1] || authResult.url.split("?")[1] || "";
-        const params = new URLSearchParams(hash);
-        const idToken = params.get("id_token") || undefined;
-        const accessToken = params.get("access_token");
-
-        if (idToken) {
-          return { success: true, idToken };
-        }
-
-        if (accessToken) {
-          const userRes = await fetch("https://www.googleapis.com/userinfo/v2/me", {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          const userData = await userRes.json();
-          if (userData && userData.email) {
-            return {
-              success: true,
-              user: {
-                id: String(userData.id || Date.now()),
-                email: userData.email,
-                name: userData.name || userData.email.split("@")[0],
-                photo: userData.picture || null,
-              },
-            };
-          }
-        }
-      }
-
-      return {
-        success: false,
-        error:
-          "Google Sign-In in Expo Go could not finish. To test native 1-tap Google login on mobile, build your APK using 'eas build -p android --profile preview'.",
-      };
-    } catch (e: any) {
-      console.warn("[GoogleAuth.native] WebBrowser auth fallback error:", e);
-      return {
-        success: false,
-        error: e?.message || "Could not complete Google Sign-In.",
-      };
-    }
+    // 2. Expo Go fallback: auth.expo.io proxy is deprecated by Expo and rejected by Google OAuth
+    console.warn(
+      "[GoogleAuth.native] Native RNGoogleSignin module is unavailable in Expo Go. Use Email OTP sign-in in Expo Go, or build an APK/Dev Client with 'eas build -p android --profile preview' for native Google Sign-In."
+    );
+    return {
+      success: false,
+      error:
+        "Google Sign-In is not supported inside Expo Go because Expo's auth proxy is deprecated. Please use 'Sign in with Email' here, or install the EAS APK build for 1-Tap Google Sign-In.",
+    };
   }
 
   public async signOut(): Promise<void> {

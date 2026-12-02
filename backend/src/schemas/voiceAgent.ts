@@ -26,6 +26,7 @@ export const TransformRequestSchema = z.object({
     .min(1, "Text field is required for transformation")
     .max(20000, "Text exceeds maximum length of 20,000 characters"),
   mode: SessionModeSchema.default("quick_clean"),
+  language: z.string().max(10).optional(),
 });
 
 export const VocabularyPromptSchema = z

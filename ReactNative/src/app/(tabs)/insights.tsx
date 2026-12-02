@@ -15,6 +15,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { computeInsights, DayActivity, Insights } from "@/services/insightsStorage";
 import { CATEGORIES, NoteCategory, IconName } from "@/constants/categories";
+import { useAuth } from "@/context/AuthContext";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 const ACTIVITY_WINDOW_DAYS = 70;
@@ -46,6 +47,7 @@ function buildWeeks(activity: DayActivity[]): (DayActivity | null)[][] {
 }
 
 export default function InsightsScreen() {
+  const { user } = useAuth();
   const [insights, setInsights] = useState<Insights | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
   const { width: windowWidth } = useWindowDimensions();
@@ -54,8 +56,8 @@ export default function InsightsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      computeInsights(ACTIVITY_WINDOW_DAYS).then(setInsights);
-    }, [])
+      computeInsights(ACTIVITY_WINDOW_DAYS, user?.id).then(setInsights);
+    }, [user?.id])
   );
 
   const weeks = useMemo(() => (insights ? buildWeeks(insights.activity) : []), [insights]);

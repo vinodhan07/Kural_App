@@ -1,7 +1,18 @@
-import * as Crypto from "expo-crypto";
 import { DEFAULT_CATEGORY, isValidCategory, NoteCategory } from "@/constants/categories";
 import { deleteAudioFile } from "./audioStorage";
 import { getDb } from "./db";
+import { getAppSettings } from "./settingsStorage";
+
+function generateUuid(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 export type SessionMode = "quick_clean" | "action" | "meeting" | "learning";
 
@@ -149,10 +160,10 @@ export async function saveNote(
   // Normalize action items into structured objects with immutable UUIDs
   const finalActionItems: ActionItem[] = rawActionItems.map((item) => {
     if (typeof item === "string") {
-      return { id: `act_${Crypto.randomUUID()}`, text: item, completed: false };
+      return { id: `act_${generateUuid()}`, text: item, completed: false };
     }
     return {
-      id: item.id || `act_${Crypto.randomUUID()}`,
+      id: item.id || `act_${generateUuid()}`,
       text: item.text,
       completed: Boolean(item.completed),
     };
@@ -160,6 +171,25 @@ export async function saveNote(
 
   const actionItemsJson = JSON.stringify(finalActionItems);
   const keyPointsJson = JSON.stringify(finalKeyPoints);
+  const settings = await getAppSettings();
+
+  // "Never store": keep in-memory session note only, do not write to SQLite
+  if (settings.localStoragePolicy === "never") {
+    return {
+      id: -Date.now(),
+      text,
+      createdAt,
+      durationMs: finalDurationMs,
+      expansionsApplied: finalExpansions,
+      audioUri: finalAudioUri,
+      category: finalCategory,
+      mode: finalMode,
+      summary: finalSummary,
+      actionItems: finalActionItems,
+      keyPoints: finalKeyPoints,
+      userId: finalUserId,
+    };
+  }
 
   const result = await db.runAsync(
     `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points, user_id)
@@ -193,19 +223,25 @@ export async function saveNote(
   };
 }
 
-/**
- * Claims all existing guest notes and associates them with the newly authenticated user ID
- */
-export async function claimGuestNotes(targetUserId: string): Promise<number> {
+export async function purgeExpiredNotes(userId: string): Promise<number> {
   const db = await getDb();
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
   const result = await db.runAsync(
-    `UPDATE notes SET user_id = ? WHERE user_id = 'guest' OR user_id IS NULL`,
-    targetUserId
+    `DELETE FROM notes WHERE user_id = ? AND created_at < ?`,
+    userId,
+    cutoff
   );
   return result.changes;
 }
 
+export async function clearUserNotes(userId: string): Promise<number> {
+  const db = await getDb();
+  const result = await db.runAsync(`DELETE FROM notes WHERE user_id = ?`, userId);
+  return result.changes;
+}
+
 export type ListNotesFilter = {
+  userId?: string;
   category?: NoteCategory | "All";
   mode?: SessionMode | "All";
   searchQuery?: string;
@@ -213,9 +249,21 @@ export type ListNotesFilter = {
 };
 
 export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> {
+  if (!filter?.userId) {
+    return [];
+  }
+
+  const settings = await getAppSettings();
+  if (settings.localStoragePolicy === "never") {
+    return [];
+  }
+  if (settings.localStoragePolicy === "24h") {
+    await purgeExpiredNotes(filter.userId);
+  }
+
   const db = await getDb();
-  const conditions: string[] = [];
-  const params: (string | number)[] = [];
+  const conditions: string[] = ["user_id = ?"];
+  const params: (string | number)[] = [filter.userId];
 
   if (filter?.category && filter.category !== "All") {
     conditions.push("category = ?");

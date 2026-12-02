@@ -1,4 +1,4 @@
-export type AuthProvider = "google" | "otp" | "guest";
+export type AuthProvider = "google" | "otp";
 
 export interface UserProfile {
   readonly id: string;
@@ -14,7 +14,4 @@ export interface AuthState {
   readonly isLoading: boolean;
   readonly user: UserProfile | null;
   readonly token: string | null;
-  readonly guestCredits: number; // 3 by default for guests, decremented to 0, unlimited on login
 }
-
-export const GUEST_INITIAL_CREDITS = 3;

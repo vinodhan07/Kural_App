@@ -44,23 +44,41 @@ export async function runGroqCompletion(
 
 export async function runGroqTranscription(
   filePath: string,
-  options: { prompt?: string; originalFilename?: string } = {}
+  options: { prompt?: string; language?: string; originalFilename?: string } = {}
 ): Promise<string> {
   const groq = getGroqClient();
-  const fileStream = fs.createReadStream(filePath);
   const candidateName = options.originalFilename || path.basename(filePath) || "recording.m4a";
   const validFilename = /\.(flac|mp3|mp4|mpeg|mpga|m4a|ogg|opus|wav|webm)$/i.test(candidateName)
     ? candidateName
     : `${candidateName}.m4a`;
 
-  const file = await toFile(fileStream, validFilename);
-  const transcription = await groq.audio.transcriptions.create({
-    file,
-    model: "whisper-large-v3-turbo",
-    prompt: options.prompt || "Voice dictation notes, clear speech, punctuated.",
-    response_format: "json",
-    temperature: 0.1,
-  });
+  const models = Array.from(
+    new Set([env.GROQ_TRANSCRIPTION_MODEL, "whisper-large-v3", "whisper-large-v3-turbo"])
+  );
 
-  return transcription.text.trim();
+  const explicitLang =
+    options.language && options.language !== "auto" ? options.language.trim().toLowerCase() : undefined;
+
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const fileStream = fs.createReadStream(filePath);
+      const file = await toFile(fileStream, validFilename);
+      const transcription = await groq.audio.transcriptions.create({
+        file,
+        model,
+        ...(explicitLang ? { language: explicitLang } : {}),
+        prompt:
+          options.prompt ||
+          "Multilingual voice dictation in Tamil (தமிழ்), English, and Tanglish, with clear punctuation.",
+        response_format: "json",
+        temperature: 0.1,
+      });
+      return transcription.text.trim();
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError;
 }

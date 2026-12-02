@@ -106,8 +106,13 @@ router.post(
       }
 
       const userId = req.user?.id || `anon:${req.ip || "local"}`;
+      const language =
+        typeof req.body.language === "string" && req.body.language.length <= 10
+          ? req.body.language.trim()
+          : undefined;
       const rawText = await gatewayTranscribeAudio(file.path, {
         prompt: parsedPrompt.data,
+        language,
         originalFilename: file.originalname || file.filename,
       });
 
@@ -146,6 +151,7 @@ router.post(
         rawText,
         mode,
         userId,
+        language,
         requestId: req.requestId,
       });
 
@@ -193,7 +199,7 @@ router.post(
         return;
       }
 
-      const { text, mode } = parsed.data;
+      const { text, mode, language } = parsed.data;
       const userId = req.user?.id || `anon:${req.ip || "local"}`;
       const cacheKey = buildCacheKey({
         userId,
@@ -230,6 +236,7 @@ router.post(
         rawText: text,
         mode,
         userId,
+        language,
         requestId: req.requestId,
       });
 

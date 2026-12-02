@@ -43,9 +43,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Builds Insights entirely from locally stored SQLite data with zero external dependencies */
-export async function computeInsights(activityWindowDays = 70): Promise<Insights> {
-  const [notes, dictionaryWords] = await Promise.all([listNotes(), listWords()]);
+/** Builds Insights entirely from locally stored SQLite data scoped to userId */
+export async function computeInsights(activityWindowDays = 70, userId?: string): Promise<Insights> {
+  const [notes, dictionaryWords] = await Promise.all([
+    userId ? listNotes({ userId }) : Promise.resolve([]),
+    listWords(),
+  ]);
 
   let totalWords = 0;
   let totalSpeakingMs = 0;

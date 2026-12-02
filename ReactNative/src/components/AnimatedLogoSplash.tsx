@@ -127,7 +127,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
   const { width, height } = useWindowDimensions();
   const [hasExited, setHasExited] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const { startGuestSession, promptGoogleSignIn, isAuthenticated } = useAuth();
+  const { promptGoogleSignIn, signInWithGoogle, isAuthenticated } = useAuth();
 
   // Dynamically bound SVG size to never exceed 32% of viewport height or 280px
   const svgSize = Math.max(180, Math.min(width * 0.72, height * 0.32, 280));
@@ -220,9 +220,11 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
   }, [durationMs]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!isAuthenticated) return;
+    const id = setTimeout(() => {
       triggerExit();
-    }
+    }, 0);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
@@ -336,7 +338,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
               delay={800}
               style={styles.heroTitlePrimary}
             >
-              My Voice
+              KURAL
             </TextAnimate>
 
             <TextAnimate
@@ -348,29 +350,11 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
               Capture, structure, and execute your thoughts in real time with local-first voice AI.
             </TextAnimate>
 
-            {/* Action Buttons */}
+            {/* Action Buttons (Login Required) */}
             <View style={styles.actionRow}>
               <Pressable
                 style={({ pressed }) => [
                   styles.primaryPillBtn,
-                  pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
-                ]}
-                onPress={() => {
-                  if (Platform.OS !== "web") {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  }
-                  startGuestSession();
-                  triggerExit();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Start dictating"
-              >
-                <Text style={styles.primaryPillText}>Start dictating</Text>
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.googlePillBtn,
                   pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
                 ]}
                 onPress={async () => {
@@ -385,7 +369,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Google"
               >
-                <Text style={styles.googlePillText}>Continue with Google</Text>
+                <Text style={styles.primaryPillText}>Continue with Google</Text>
               </Pressable>
 
               <Pressable
@@ -402,8 +386,35 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Sign in with Email"
               >
-                <Text style={styles.emailTextBtnLabel}>Or sign in with email code →</Text>
+                <Text style={styles.emailTextBtnLabel}>Sign in with email code →</Text>
               </Pressable>
+
+              {__DEV__ && Platform.OS !== "web" && (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.emailTextBtn,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    const ok = await signInWithGoogle(undefined, {
+                      id: "dev_expo_go_user",
+                      email: "dev@kural.local",
+                      displayName: "Dev Tester",
+                      avatarUrl: null,
+                    });
+                    if (ok) {
+                      triggerExit();
+                    }
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Dev Quick Sign-In for Expo Go"
+                >
+                  <Text style={[styles.emailTextBtnLabel, { color: "#FF7A00" }]}>
+                    Dev Quick Sign-In (Expo Go)
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </Animated.View>
         </Animated.View>
@@ -411,6 +422,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
 
       <UserProfileModal
         visible={showAuthModal}
+        initialAuthMethod="email"
         onClose={() => setShowAuthModal(false)}
       />
     </View>
@@ -424,7 +436,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#0D0F12",
+    backgroundColor: "#F2F7F4",
     zIndex: 99999,
   },
   scrollContainer: {
@@ -459,23 +471,23 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 26,
-    backgroundColor: "#15181F",
+    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: "#262C36",
+    borderColor: "#DCE7E0",
     ...Platform.select({
       ios: {
-        shadowColor: "#FF5E3A",
+        shadowColor: "#FF7A00",
         shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.18,
+        shadowOpacity: 0.16,
         shadowRadius: 20,
       },
       android: {
-        elevation: 10,
+        elevation: 8,
       },
       default: {
-        boxShadow: "0 10px 24px rgba(255, 94, 58, 0.15)",
+        boxShadow: "0 10px 24px rgba(255, 122, 0, 0.14)",
       },
     }),
   },
@@ -489,7 +501,7 @@ const styles = StyleSheet.create({
   waveBar: {
     width: 4.5,
     borderRadius: 2.5,
-    backgroundColor: "#FF5E3A",
+    backgroundColor: "#FF7A00",
   },
   heroSection: {
     width: "100%",
@@ -499,8 +511,8 @@ const styles = StyleSheet.create({
   heroTitlePrimary: {
     fontFamily: fonts.display,
     fontSize: 32,
-    color: "#F8FAFC",
-    letterSpacing: -0.8,
+    color: "#FF7A00",
+    letterSpacing: 1.4,
     textAlign: "center",
     lineHeight: 38,
   },
@@ -508,7 +520,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 13,
     lineHeight: 19,
-    color: "#94A3B8",
+    color: "#4B5563",
     textAlign: "center",
     marginTop: 8,
     paddingHorizontal: 12,
@@ -520,23 +532,23 @@ const styles = StyleSheet.create({
   },
   primaryPillBtn: {
     width: "100%",
-    backgroundColor: "#FF5E3A",
+    backgroundColor: "#FF7A00",
     paddingVertical: 13,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
     ...Platform.select({
       ios: {
-        shadowColor: "#FF5E3A",
+        shadowColor: "#FF7A00",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
+        shadowOpacity: 0.3,
         shadowRadius: 8,
       },
       android: {
         elevation: 4,
       },
       default: {
-        boxShadow: "0 4px 12px rgba(255, 94, 58, 0.3)",
+        boxShadow: "0 4px 12px rgba(255, 122, 0, 0.28)",
       },
     }),
   },

@@ -6,10 +6,10 @@ export * from "./googleAuth.types";
 let service: GoogleAuthService;
 
 if (Platform.OS === "web") {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   service = require("./googleAuth.web").googleAuth;
 } else {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   service = require("./googleAuth.native").googleAuth;
 }
 

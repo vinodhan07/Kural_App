@@ -13,6 +13,10 @@ import {
 import { sendOtpEmail } from "../services/emailService.js";
 import { requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { rateLimitByIp } from "../limits/rateLimiter.js";
+import { logJson } from "../observability/logger.js";
+import { RequestWithId } from "../observability/requestId.js";
+import { getDb } from "../db/client.js";
+import { runMigrations } from "../db/migrate.js";
 
 export const authRouter = Router();
 
@@ -63,7 +67,12 @@ authRouter.post("/google", authLimiter, async (req: Request, res: Response): Pro
         user,
       },
     });
-  } catch {
+  } catch (error) {
+    logJson("error", "auth_google_failed", {
+      requestId: (req as RequestWithId).requestId,
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     res.status(401).json({
       success: false,
       error: { code: "AUTH_FAILED", message: "Authentication failed" },
@@ -93,10 +102,16 @@ authRouter.post("/otp/send", authLimiter, async (req: Request, res: Response): P
       success: true,
       data: {
         message: "Verification code sent to your email",
+        ...(env.NODE_ENV !== "production" ? { devCode: code } : {}),
       },
     });
   } catch (error) {
     const isCooldown = error instanceof Error && error.message.includes("wait");
+    logJson(isCooldown ? "warn" : "error", "auth_otp_send_failed", {
+      requestId: (req as RequestWithId).requestId,
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     if (isCooldown) {
       res.setHeader("Retry-After", "30");
     }
@@ -139,6 +154,10 @@ authRouter.post("/otp/verify", authLimiter, async (req: Request, res: Response):
       },
     });
   } catch (error) {
+    logJson("warn", "auth_otp_verify_failed", {
+      requestId: (req as RequestWithId).requestId,
+      message: error instanceof Error ? error.message : String(error),
+    });
     res.status(401).json({
       success: false,
       error: {
@@ -170,7 +189,11 @@ authRouter.post("/refresh", authLimiter, async (req: Request, res: Response): Pr
       success: true,
       data: rotated,
     });
-  } catch {
+  } catch (error) {
+    logJson("warn", "auth_refresh_failed", {
+      requestId: (req as RequestWithId).requestId,
+      message: error instanceof Error ? error.message : String(error),
+    });
     res.status(401).json({
       success: false,
       error: { code: "REFRESH_FAILED", message: "Session expired or invalid" },
@@ -194,9 +217,127 @@ authRouter.post("/logout", async (req: Request, res: Response): Promise<void> =>
  * GET /api/v1/auth/me
  * Retrieves current user profile from Bearer JWT
  */
-authRouter.get("/me", requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+authRouter.get("/me", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  await runMigrations();
+  const db = getDb();
+  const rowRes = await db.execute({
+    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
+    args: [req.user!.id],
+  });
+  if (rowRes.rows.length > 0) {
+    const row = rowRes.rows[0];
+    res.json({
+      success: true,
+      data: {
+        id: String(row.id),
+        email: String(row.email),
+        displayName: String(row.display_name),
+        avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+        provider: String(row.provider),
+        role: row.role === "admin" ? "admin" : "user",
+        plan: row.plan === "pro" ? "pro" : "free",
+        createdAt: Number(row.created_at),
+      },
+    });
+    return;
+  }
   res.json({
     success: true,
     data: req.user,
+  });
+});
+
+/**
+ * PATCH /api/v1/auth/profile
+ * Updates the authenticated user's first and last name in the database
+ */
+authRouter.patch("/profile", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  const firstName = typeof req.body?.firstName === "string" ? req.body.firstName.trim() : "";
+  const lastName = typeof req.body?.lastName === "string" ? req.body.lastName.trim() : "";
+
+  if (!firstName || firstName.length > 50 || lastName.length > 50) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: "INVALID_NAME",
+        message: "First name is required (max 50 characters)",
+      },
+    });
+    return;
+  }
+
+  const displayName = lastName ? `${firstName} ${lastName}` : firstName;
+  await runMigrations();
+  const db = getDb();
+
+  await db.execute({
+    sql: `UPDATE users SET display_name = ? WHERE id = ?`,
+    args: [displayName, req.user!.id],
+  });
+
+  const userRes = await db.execute({
+    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
+    args: [req.user!.id],
+  });
+
+  const row = userRes.rows[0];
+  const updatedUser = row
+    ? {
+        id: String(row.id),
+        email: String(row.email),
+        displayName: String(row.display_name),
+        avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+        provider: String(row.provider) as "google" | "otp" | "guest",
+        role: (row.role === "admin" ? "admin" : "user") as "user" | "admin",
+        plan: (row.plan === "pro" ? "pro" : "free") as "free" | "pro",
+        createdAt: Number(row.created_at),
+      }
+    : {
+        id: req.user!.id,
+        email: req.user!.email,
+        displayName,
+        avatarUrl: null,
+        provider: (req.user!.provider === "google" ? "google" : "otp") as "google" | "otp",
+        role: req.user!.role,
+        plan: req.user!.plan,
+        createdAt: Date.now(),
+      };
+
+  const token = signUserToken(updatedUser);
+  res.json({
+    success: true,
+    data: {
+      token,
+      user: updatedUser,
+    },
+  });
+});
+
+/**
+ * GET /api/v1/auth/stats
+ * Returns account age in days (based on email account creation) and backend usage metrics
+ */
+authRouter.get("/stats", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  await runMigrations();
+  const db = getDb();
+  const userRes = await db.execute({
+    sql: `SELECT created_at FROM users WHERE id = ?`,
+    args: [req.user!.id],
+  });
+  const createdAt = userRes.rows.length > 0 ? Number(userRes.rows[0].created_at) : Date.now();
+  const daysUsed = Math.max(1, Math.ceil((Date.now() - createdAt) / (24 * 60 * 60 * 1000)));
+
+  const usageRes = await db.execute({
+    sql: `SELECT COUNT(*) AS calls, COALESCE(SUM(output_tokens), 0) AS outputTokens FROM usage_events WHERE user_id = ?`,
+    args: [req.user!.id],
+  });
+
+  res.json({
+    success: true,
+    data: {
+      daysUsed,
+      createdAt,
+      totalApiCalls: Number(usageRes.rows[0]?.calls ?? 0),
+    },
   });
 });

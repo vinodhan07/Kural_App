@@ -23,6 +23,7 @@ import {
   toggleActionItem,
   VoiceNote,
 } from "@/services/noteStorage";
+import { useAuth } from "@/context/AuthContext";
 import { transformNoteMode, SessionMode } from "@/services/transcriptionService";
 import { DEFAULT_CATEGORY, NoteCategory } from "@/constants/categories";
 import { colors, fonts, radii, spacing } from "@/theme";
@@ -34,6 +35,7 @@ import { ManualNoteModal } from "@/components/ManualNoteModal";
 import { VoiceNoteModal } from "@/components/VoiceNoteModal";
 
 export default function NotesHistoryScreen() {
+  const { user } = useAuth();
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilterSelection>("All");
   const [categoryPickerNote, setCategoryPickerNote] = useState<VoiceNote | null>(null);
@@ -43,9 +45,13 @@ export default function NotesHistoryScreen() {
   const [noteToEdit, setNoteToEdit] = useState<VoiceNote | null>(null);
 
   const refreshNotes = useCallback(async () => {
-    const stored = await listNotes();
+    if (!user?.id) {
+      setNotes([]);
+      return;
+    }
+    const stored = await listNotes({ userId: user.id });
     setNotes(stored);
-  }, []);
+  }, [user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -175,6 +181,7 @@ export default function NotesHistoryScreen() {
         category,
         durationMs: 0,
         expansionsApplied: 0,
+        userId: user?.id,
       });
       setNotes((prev) => [newNote, ...prev]);
     }

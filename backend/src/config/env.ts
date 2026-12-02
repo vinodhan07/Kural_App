@@ -20,6 +20,7 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().default("file:./data/myvoice.db"),
   DATABASE_AUTH_TOKEN: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
+  GROQ_TRANSCRIPTION_MODEL: z.string().default("whisper-large-v3"),
   LLM_FAKE: z
     .string()
     .default("0")
