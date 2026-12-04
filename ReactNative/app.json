@@ -1,8 +1,8 @@
 {
   "expo": {
     "name": "KURAL",
-    "slug": "my-voice",
-    "owner": "vinodhan",
+    "slug": "kural",
+    "owner": "vinovs-team",
     "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -59,9 +59,13 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "3b9121b5-9933-4d13-befd-1c6ed2940de9"
+        "projectId": "ae84f310-519e-400a-a32f-7b077dac7ebf"
       }
     }
   }
