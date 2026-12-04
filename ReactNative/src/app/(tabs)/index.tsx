@@ -25,6 +25,7 @@ import {
   transformNoteMode,
   SessionMode,
 } from "@/services/transcriptionService";
+import { syncNotes } from "@/services/notesSync";
 import {
   deleteNote,
   listNotes,
@@ -88,6 +89,14 @@ export default function HomeScreen() {
     }
     const stored = await listNotes({ userId: user.id });
     setNotes(stored);
+
+    // Offline-first background sync with Supabase
+    syncNotes(user.id).then(async (outcome) => {
+      if (outcome.synced && outcome.pulled > 0) {
+        const updated = await listNotes({ userId: user.id });
+        setNotes(updated);
+      }
+    });
   }, [user]);
 
   const refreshInsights = useCallback(async () => {

@@ -191,9 +191,10 @@ export async function saveNote(
     };
   }
 
+  const clientId = generateUuid();
   const result = await db.runAsync(
-    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points, user_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO notes (text, created_at, duration_ms, expansions_applied, audio_uri, category, mode, summary, action_items, key_points, user_id, client_id, updated_at, sync_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
     text,
     createdAt,
     finalDurationMs,
@@ -204,7 +205,9 @@ export async function saveNote(
     finalSummary,
     actionItemsJson,
     keyPointsJson,
-    finalUserId
+    finalUserId,
+    clientId,
+    createdAt
   );
 
   return {
@@ -262,7 +265,7 @@ export async function listNotes(filter?: ListNotesFilter): Promise<VoiceNote[]> 
   }
 
   const db = await getDb();
-  const conditions: string[] = ["user_id = ?"];
+  const conditions: string[] = ["user_id = ?", "deleted_at IS NULL"];
   const params: (string | number)[] = [filter.userId];
 
   if (filter?.category && filter.category !== "All") {
@@ -310,8 +313,9 @@ export async function toggleActionItem(noteId: number, itemId: string): Promise<
     );
 
     await db.runAsync(
-      "UPDATE notes SET action_items = ? WHERE id = ?",
+      "UPDATE notes SET action_items = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?",
       JSON.stringify(updatedItems),
+      Date.now(),
       noteId
     );
 
@@ -332,8 +336,8 @@ export async function updateNoteMode(
   keyPoints?: string[]
 ): Promise<void> {
   const db = await getDb();
-  const updates: string[] = ["mode = ?"];
-  const params: (string | null | number)[] = [mode];
+  const updates: string[] = ["mode = ?", "updated_at = ?", "sync_status = 'pending'"];
+  const params: (string | null | number)[] = [mode, Date.now()];
 
   if (summary !== undefined) {
     updates.push("summary = ?");
@@ -354,7 +358,12 @@ export async function updateNoteMode(
 
 export async function updateNoteCategory(id: number, category: NoteCategory): Promise<void> {
   const db = await getDb();
-  await db.runAsync("UPDATE notes SET category = ? WHERE id = ?", category, id);
+  await db.runAsync(
+    "UPDATE notes SET category = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?",
+    category,
+    Date.now(),
+    id
+  );
 }
 
 export async function updateNote(
@@ -399,7 +408,8 @@ export async function updateNote(
 
   if (sets.length === 0) return;
 
-  params.push(id);
+  sets.push("updated_at = ?", "sync_status = 'pending'");
+  params.push(Date.now(), id);
   await db.runAsync(`UPDATE notes SET ${sets.join(", ")} WHERE id = ?`, ...params);
 }
 
@@ -407,8 +417,8 @@ export async function deleteNote(id: number): Promise<void> {
   const db = await getDb();
 
   // Clean up associated audio file first to prevent storage leakage
-  const existing = await db.getFirstAsync<{ audio_uri: string | null }>(
-    "SELECT audio_uri FROM notes WHERE id = ?",
+  const existing = await db.getFirstAsync<{ audio_uri: string | null; remote_id: string | null }>(
+    "SELECT audio_uri, remote_id FROM notes WHERE id = ?",
     id
   );
 
@@ -416,7 +426,17 @@ export async function deleteNote(id: number): Promise<void> {
     await deleteAudioFile(existing.audio_uri);
   }
 
-  await db.runAsync("DELETE FROM notes WHERE id = ?", id);
+  if (existing?.remote_id) {
+    const now = Date.now();
+    await db.runAsync(
+      "UPDATE notes SET deleted_at = ?, updated_at = ?, sync_status = 'deleted' WHERE id = ?",
+      now,
+      now,
+      id
+    );
+  } else {
+    await db.runAsync("DELETE FROM notes WHERE id = ?", id);
+  }
 }
 
 export async function clearNotes(): Promise<void> {

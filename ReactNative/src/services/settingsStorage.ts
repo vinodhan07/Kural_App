@@ -8,6 +8,7 @@ export interface AppSettings {
   language: PreferredLanguage;
   improveModel: boolean;
   localStoragePolicy: LocalStoragePolicy;
+  cloudSyncEnabled: boolean;
 }
 
 const SETTINGS_KEY = "kural_app_settings";
@@ -16,6 +17,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   language: "auto",
   improveModel: true,
   localStoragePolicy: "keep",
+  cloudSyncEnabled: true,
 };
 
 export const LANGUAGE_OPTIONS: {

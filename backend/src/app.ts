@@ -7,6 +7,7 @@ import { authRouter } from "./routes/authRoutes.js";
 import usageRouter from "./routes/usage.js";
 import jobsRouter from "./routes/jobs.js";
 import feedbackRouter from "./routes/feedback.js";
+import notesRouter from "./routes/notes.js";
 import { globalErrorHandler } from "./middlewares/errorHandler.js";
 import { requestIdMiddleware } from "./observability/requestId.js";
 import { maintenanceMiddleware } from "./recovery/maintenance.js";
@@ -63,6 +64,7 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/usage", usageRouter);
 app.use("/api/v1/jobs", jobsRouter);
 app.use("/api/v1/feedback", feedbackRouter);
+app.use("/api/v1/notes", notesRouter);
 
 // 404 Not Found fallback
 app.use((_req, res) => {

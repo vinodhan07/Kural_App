@@ -40,6 +40,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     language: "auto",
     improveModel: true,
     localStoragePolicy: "keep",
+    cloudSyncEnabled: true,
   });
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showStoragePicker, setShowStoragePicker] = useState(false);
@@ -64,6 +65,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   async function handleToggleImproveModel(value: boolean) {
     const updated = await saveAppSettings({ improveModel: value });
+    setSettings(updated);
+  }
+
+  async function handleToggleCloudSync(value: boolean) {
+    const updated = await saveAppSettings({ cloudSyncEnabled: value });
     setSettings(updated);
   }
 
@@ -156,6 +162,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Switch
                 value={settings.improveModel}
                 onValueChange={handleToggleImproveModel}
+                trackColor={{ false: colors.border, true: colors.heroOrange }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          </View>
+
+          <View style={styles.cardGroup}>
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextCol}>
+                <Text style={styles.rowTitle}>Cloud notes sync</Text>
+                <Text style={styles.rowDesc}>
+                  Sync transcripts, summaries, and action items securely to Supabase across devices.
+                </Text>
+              </View>
+              <Switch
+                value={settings.cloudSyncEnabled}
+                onValueChange={handleToggleCloudSync}
                 trackColor={{ false: colors.border, true: colors.heroOrange }}
                 thumbColor="#FFFFFF"
               />
