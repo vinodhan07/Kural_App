@@ -9,6 +9,7 @@ export interface AppSettings {
   improveModel: boolean;
   localStoragePolicy: LocalStoragePolicy;
   cloudSyncEnabled: boolean;
+  floatingBubbleEnabled: boolean;
 }
 
 const SETTINGS_KEY = "kural_app_settings";
@@ -18,6 +19,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   improveModel: true,
   localStoragePolicy: "keep",
   cloudSyncEnabled: true,
+  floatingBubbleEnabled: true,
 };
 
 export const LANGUAGE_OPTIONS: {

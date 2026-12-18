@@ -112,17 +112,17 @@ function buildOtpEmailHtml(code: string): string {
     <body>
       <div class="container">
         <div class="header">
-          <div class="brand">🎙️ My Voice AI</div>
+          <div class="brand">🎙️ KURAL</div>
         </div>
         <div class="content">
           <div class="title">Sign in to your account</div>
-          <div class="subtitle">Use the verification code below to complete your login to My Voice.</div>
+          <div class="subtitle">Use the verification code below to complete your login to KURAL.</div>
           <div class="code-box">${code}</div>
           <div class="expiry">This code will expire in <strong>10 minutes</strong>.</div>
         </div>
         <div class="footer">
           If you did not request this verification code, please ignore this email.<br>
-          © ${new Date().getFullYear()} My Voice AI. All rights reserved.
+          © ${new Date().getFullYear()} KURAL by VHX. All rights reserved.
         </div>
       </div>
     </body>
@@ -138,12 +138,12 @@ export async function sendOtpEmail({ to, code }: SendOtpOptions): Promise<boolea
 
   if (transporter) {
     try {
-      const fromAddress = env.SMTP_FROM || `"My Voice AI" <${env.SMTP_USER}>`;
+      const fromAddress = env.SMTP_FROM || `"KURAL" <${env.SMTP_USER}>`;
       const info = await transporter.sendMail({
         from: fromAddress,
         to,
-        subject: `Your My Voice verification code: ${code}`,
-        text: `Your My Voice verification code is: ${code}. This code expires in 10 minutes.`,
+        subject: `Your KURAL verification code: ${code}`,
+        text: `Your KURAL verification code is: ${code}. This code expires in 10 minutes.`,
         html: buildOtpEmailHtml(code),
       });
 

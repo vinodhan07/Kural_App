@@ -8,11 +8,31 @@ import usageRouter from "./routes/usage.js";
 import jobsRouter from "./routes/jobs.js";
 import feedbackRouter from "./routes/feedback.js";
 import notesRouter from "./routes/notes.js";
+import legalRouter from "./routes/legal.js";
 import { globalErrorHandler } from "./middlewares/errorHandler.js";
 import { requestIdMiddleware } from "./observability/requestId.js";
 import { maintenanceMiddleware } from "./recovery/maintenance.js";
 
 export const app = express();
+
+// Trust reverse proxy (Render / AWS ALB) for accurate IP rate limiting & HTTPS checks
+app.set("trust proxy", 1);
+
+// Enforce HTTPS in production behind proxy
+app.use((req, res, next) => {
+  if (
+    env.NODE_ENV === "production" &&
+    req.headers["x-forwarded-proto"] &&
+    req.headers["x-forwarded-proto"] !== "https"
+  ) {
+    res.status(403).json({
+      success: false,
+      error: { code: "HTTPS_REQUIRED", message: "HTTPS is required in production" },
+    });
+    return;
+  }
+  next();
+});
 
 // Request ID + structured JSON request logging (L12)
 app.use(requestIdMiddleware);
@@ -26,6 +46,7 @@ app.use((_req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("X-XSS-Protection", "1; mode=block");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'");
   if (env.NODE_ENV === "production") {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
@@ -58,6 +79,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
 // Route registrations
+app.use("/", legalRouter);
 app.use("/api", healthRouter);
 app.use("/api/v1/agent", agentRouter);
 app.use("/api/v1/auth", authRouter);

@@ -18,7 +18,7 @@ export function maintenanceMiddleware(
       success: false,
       error: {
         code: "SERVICE_MAINTENANCE",
-        message: "My Voice is undergoing scheduled maintenance. Please try again shortly.",
+        message: "KURAL is undergoing scheduled maintenance. Please try again shortly.",
       },
     });
     return;
@@ -30,7 +30,7 @@ export function maintenanceMiddleware(
       success: false,
       error: {
         code: "READ_ONLY_MAINTENANCE",
-        message: "My Voice is temporarily in read-only mode. Please try again shortly.",
+        message: "KURAL is temporarily in read-only mode. Please try again shortly.",
       },
     });
     return;

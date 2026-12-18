@@ -103,6 +103,7 @@ class WebGoogleAuthService implements GoogleAuthService {
                 resolve({
                   success: true,
                   idToken: tokenResponse.id_token || undefined,
+                  accessToken,
                   user: {
                     id: String(userData.id || Date.now()),
                     email: userData.email,

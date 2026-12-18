@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
+import { requestRecordingPermissionsAsync } from "expo-audio";
 import {
   AppSettings,
   getAppSettings,
@@ -21,6 +22,13 @@ import {
   STORAGE_POLICY_OPTIONS,
 } from "@/services/settingsStorage";
 import { clearUserNotes, purgeExpiredNotes } from "@/services/noteStorage";
+import {
+  canDrawAndroidOverlays,
+  isNativeOverlaySupported,
+  requestAndroidOverlayPermission,
+  startAndroidOverlay,
+  stopAndroidOverlay,
+} from "@/services/androidOverlay";
 import { useAuth } from "@/context/AuthContext";
 import { colors, fonts, radii, spacing } from "@/theme";
 
@@ -41,6 +49,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     improveModel: true,
     localStoragePolicy: "keep",
     cloudSyncEnabled: true,
+    floatingBubbleEnabled: true,
   });
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showStoragePicker, setShowStoragePicker] = useState(false);
@@ -71,6 +80,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   async function handleToggleCloudSync(value: boolean) {
     const updated = await saveAppSettings({ cloudSyncEnabled: value });
     setSettings(updated);
+  }
+
+  async function handleToggleFloatingBubble(value: boolean) {
+    if (isNativeOverlaySupported() && value) {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) {
+        Alert.alert(
+          "Microphone Permission Required",
+          "Please allow microphone access before enabling the cross-app Floating Transcriber Bubble."
+        );
+        return;
+      }
+    }
+
+    const updated = await saveAppSettings({ floatingBubbleEnabled: value });
+    setSettings(updated);
+
+    if (isNativeOverlaySupported()) {
+      if (value) {
+        const hasOverlay = await canDrawAndroidOverlays();
+        if (!hasOverlay) {
+          Alert.alert(
+            "Display Over Other Apps",
+            "Allow KURAL to draw over other apps so the floating mic icon stays visible on WhatsApp, Meet, and your home screen.",
+            [
+              { text: "Later", style: "cancel" },
+              {
+                text: "Enable Now",
+                onPress: () => {
+                  requestAndroidOverlayPermission();
+                },
+              },
+            ]
+          );
+        } else {
+          await startAndroidOverlay();
+        }
+      } else {
+        await stopAndroidOverlay();
+      }
+    }
   }
 
   async function handleSelectStoragePolicy(policy: LocalStoragePolicy) {
@@ -179,6 +229,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Switch
                 value={settings.cloudSyncEnabled}
                 onValueChange={handleToggleCloudSync}
+                trackColor={{ false: colors.border, true: colors.heroOrange }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+          </View>
+
+          <View style={styles.cardGroup}>
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextCol}>
+                <Text style={styles.rowTitle}>Floating Transcriber Bubble</Text>
+                <Text style={styles.rowDesc}>
+                  Keep a draggable quick-transcribe icon ready for Tanglish, Tamil, and English.
+                </Text>
+              </View>
+              <Switch
+                value={settings.floatingBubbleEnabled}
+                onValueChange={handleToggleFloatingBubble}
                 trackColor={{ false: colors.border, true: colors.heroOrange }}
                 thumbColor="#FFFFFF"
               />

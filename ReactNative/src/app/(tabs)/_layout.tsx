@@ -1,11 +1,14 @@
+import { View } from "react-native";
 import { Tabs } from "expo-router";
 
 import { fonts } from "@/theme";
 import AnimatedTabIcon from "@/components/AnimatedTabIcon";
+import { FloatingTranscriberBubble } from "@/components/FloatingTranscriberBubble";
 
 export default function TabsLayout() {
   return (
-    <Tabs
+    <View style={{ flex: 1 }}>
+      <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#FF5E3A",
@@ -72,5 +75,7 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+      <FloatingTranscriberBubble />
+    </View>
   );
 }

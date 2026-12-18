@@ -10,9 +10,11 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
+import { getBackendBaseUrl } from "@/services/apiConfig";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface AccountModalProps {
@@ -131,12 +133,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <View style={styles.linksCard}>
             <Pressable
               style={styles.linkRow}
-              onPress={() =>
-                Alert.alert(
-                  "Privacy Policy",
-                  "Our full Privacy Policy will be published prior to public app launch."
-                )
-              }
+              onPress={async () => {
+                const url = `${getBackendBaseUrl()}/privacy`;
+                try {
+                  await Linking.openURL(url);
+                } catch {
+                  Alert.alert(
+                    "Privacy Policy",
+                    `View our Privacy Policy anytime at ${url}`
+                  );
+                }
+              }}
               accessibilityRole="button"
               accessibilityLabel="View privacy policy"
             >

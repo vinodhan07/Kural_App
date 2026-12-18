@@ -9,12 +9,22 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  useAudioRecorderState,
+} from "expo-audio";
 
 import { CATEGORIES, NoteCategory } from "@/constants/categories";
 import { categorizeText } from "@/services/categorizer";
 import { VoiceNote } from "@/services/noteStorage";
+import { processVoiceWithAgent } from "@/services/transcriptionService";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface ManualNoteModalProps {
@@ -42,6 +52,42 @@ const NoteFormContent: React.FC<NoteFormContentProps> = ({
   const [text, setText] = useState(initialText);
   const [category, setCategory] = useState<NoteCategory>(initialCategory);
   const [saving, setSaving] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(recorder, 120);
+
+  const handleToggleDictation = async () => {
+    if (transcribing) return;
+    if (!recorderState.isRecording) {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) {
+        Alert.alert("Microphone Permission", "Please allow microphone access to dictate.");
+        return;
+      }
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+      });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      return;
+    }
+
+    try {
+      setTranscribing(true);
+      await recorder.stop();
+      const uri = recorder.uri;
+      if (!uri) throw new Error("No recording captured");
+      const result = await processVoiceWithAgent(uri, "quick_clean", undefined);
+      const next = text.trim() ? `${text.trim()} ${result.cleanedText}` : result.cleanedText;
+      handleTextChange(next);
+    } catch (err) {
+      Alert.alert("Dictation Error", err instanceof Error ? err.message : "Could not transcribe audio.");
+    } finally {
+      setTranscribing(false);
+    }
+  };
 
   const handleTextChange = (val: string) => {
     setText(val);
@@ -84,16 +130,38 @@ const NoteFormContent: React.FC<NoteFormContentProps> = ({
         </TouchableOpacity>
       </View>
 
-      <TextInput
-        style={styles.input}
-        multiline
-        placeholder="Type or paste your note here..."
-        placeholderTextColor={colors.textTertiary}
-        value={text}
-        onChangeText={handleTextChange}
-        textAlignVertical="top"
-        autoFocus
-      />
+      <View style={styles.inputWrapper}>
+        <TextInput
+          style={styles.input}
+          multiline
+          placeholder="Type, paste, or tap the mic to speak..."
+          placeholderTextColor={colors.textTertiary}
+          value={text}
+          onChangeText={handleTextChange}
+          textAlignVertical="top"
+          autoFocus
+        />
+        <TouchableOpacity
+          style={[
+            styles.inputMicBtn,
+            recorderState.isRecording && styles.inputMicBtnRecording,
+          ]}
+          onPress={handleToggleDictation}
+          disabled={transcribing}
+          accessibilityRole="button"
+          accessibilityLabel={recorderState.isRecording ? "Stop dictation" : "Dictate into note"}
+        >
+          {transcribing ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Ionicons
+              name={recorderState.isRecording ? "stop" : "mic"}
+              size={18}
+              color="#FFFFFF"
+            />
+          )}
+        </TouchableOpacity>
+      </View>
 
       <Text style={styles.categoryLabel}>CATEGORY</Text>
       <ScrollView
@@ -206,6 +274,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.textPrimary,
   },
+  inputWrapper: {
+    position: "relative",
+  },
   input: {
     backgroundColor: colors.surfaceRaised,
     borderRadius: radii.md,
@@ -215,8 +286,23 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 15,
     padding: spacing.md,
+    paddingRight: 54,
     minHeight: 120,
     maxHeight: 220,
+  },
+  inputMicBtn: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.heroOrange,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inputMicBtnRecording: {
+    backgroundColor: "#EF4444",
   },
   categoryLabel: {
     fontFamily: fonts.mono,

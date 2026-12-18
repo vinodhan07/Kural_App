@@ -3,6 +3,16 @@
 .env.local
 *.env
 *.local
+*.jks
+*.keystore
+*.pem
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+backend/data/
 
 # Node
 node_modules/

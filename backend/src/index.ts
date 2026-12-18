@@ -25,7 +25,7 @@ function getLocalIp(): string {
 const server = app.listen(env.PORT, "0.0.0.0", () => {
   const localIp = getLocalIp();
   console.log(`\n======================================================`);
-  console.log(`🎙️  MY VOICE — AI Voice Agent Backend Running`);
+  console.log(`🎙️  KURAL by VHX — AI Voice Agent Backend Running`);
   console.log(`======================================================`);
   console.log(`📡 Local:   http://localhost:${env.PORT}`);
   console.log(`📱 Expo Go: http://${localIp}:${env.PORT}`);

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
@@ -18,20 +18,26 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigationContent() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isGuestMode, isBootstrapping } = useAuth();
 
-  // Strictly require authentication before accessing the app
-  const showLoginLanding = !isAuthenticated;
+  if (isBootstrapping) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color={colors.heroOrange} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-      {showLoginLanding && !isLoading && (
+      {isAuthenticated || isGuestMode ? (
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
+      ) : (
         <AnimatedLogoSplash />
       )}
     </View>

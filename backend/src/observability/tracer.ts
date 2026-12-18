@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
+import { getSupabaseClient, shouldUseSupabaseCore } from "../db/supabase.js";
 import { logJson } from "./logger.js";
 
 export interface LlmTraceEvent {
@@ -35,6 +36,27 @@ export async function traceLlmCall(event: LlmTraceEvent): Promise<void> {
   });
 
   try {
+    if (shouldUseSupabaseCore()) {
+      await getSupabaseClient()
+        .from("usage_events")
+        .insert({
+          id: crypto.randomUUID(),
+          user_id: event.userId,
+          feature: event.feature,
+          model: event.model,
+          prompt_version: event.promptVersion,
+          input_tokens: event.inputTokens,
+          output_tokens: event.outputTokens,
+          cost_usd: event.costUsd,
+          latency_ms: event.latencyMs,
+          cached: event.cached ? 1 : 0,
+          fallback_used: event.fallbackUsed ? 1 : 0,
+          injection_flagged: event.injectionFlagged ? 1 : 0,
+          created_at: Date.now(),
+        });
+      return;
+    }
+
     await runMigrations();
     const db = getDb();
     await db.execute({

@@ -239,4 +239,40 @@ describe("13-Layer Production AI App Verification", () => {
     assert.equal(body.error.requestId, "req_err_test_1");
     assert.ok(!JSON.stringify(body).includes("Invalid API Key"));
   });
+
+  it("Legal: /privacy and /terms serve KURAL by VHX HTML pages", async () => {
+    const privacyRes = await fetch(`${baseUrl}/privacy`);
+    assert.equal(privacyRes.status, 200);
+    const privacyHtml = await privacyRes.text();
+    assert.ok(privacyHtml.includes("KURAL by VHX"));
+    assert.ok(privacyHtml.includes("Privacy Policy"));
+
+    const termsRes = await fetch(`${baseUrl}/terms`);
+    assert.equal(termsRes.status, 200);
+    const termsHtml = await termsRes.text();
+    assert.ok(termsHtml.includes("Terms of Service"));
+  });
+
+  it("Cloud Sync: /api/v1/notes rejects missing JWT (401) and validates note payload", async () => {
+    const unauth = await request("/api/v1/notes");
+    assert.equal(unauth.status, 401);
+
+    const { signUserToken } = await import("../src/services/authService.js");
+    const token = signUserToken({
+      id: "usr_notes_test",
+      email: "notes@kural.app",
+      displayName: "Notes Tester",
+      provider: "otp",
+      role: "user",
+      plan: "free",
+    });
+
+    const badPayload = await request("/api/v1/notes", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: { text: "" },
+    });
+    assert.equal(badPayload.status, 400);
+    assert.equal(badPayload.json.error.code, "INVALID_NOTE");
+  });
 });

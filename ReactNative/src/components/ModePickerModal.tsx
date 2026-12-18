@@ -68,7 +68,7 @@ export default function ModePickerModal({
   visible,
   currentMode,
   title = "Select AI Session Mode",
-  subtitle = "Choose how My Voice processes and structures your thoughts",
+  subtitle = "Choose how KURAL processes and structures your thoughts",
   onClose,
   onSelect,
 }: ModePickerModalProps) {

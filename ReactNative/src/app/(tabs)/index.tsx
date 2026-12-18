@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   Share,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,6 +27,7 @@ import {
   SessionMode,
 } from "@/services/transcriptionService";
 import { syncNotes } from "@/services/notesSync";
+import { consumeGuestCredit, getGuestCreditsRemaining } from "@/services/guestCredits";
 import {
   deleteNote,
   listNotes,
@@ -76,41 +78,44 @@ export default function HomeScreen() {
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const [feedbackTab, setFeedbackTab] = useState<FeedbackTab>("issue");
 
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isGuestMode, user, exitGuestMode, refreshGuestCredits } = useAuth();
+  const activeUserId = user?.id ?? (isGuestMode ? "guest" : undefined);
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 100);
   const recordingStartedAt = useRef(0);
 
   const refreshNotes = useCallback(async () => {
-    if (!user?.id) {
+    if (!activeUserId) {
       setNotes([]);
       return;
     }
-    const stored = await listNotes({ userId: user.id });
+    const stored = await listNotes({ userId: activeUserId });
     setNotes(stored);
 
-    // Offline-first background sync with Supabase
-    syncNotes(user.id).then(async (outcome) => {
-      if (outcome.synced && outcome.pulled > 0) {
-        const updated = await listNotes({ userId: user.id });
-        setNotes(updated);
-      }
-    });
-  }, [user]);
+    // Offline-first background sync with Supabase for authenticated users
+    if (user?.id) {
+      syncNotes(user.id).then(async (outcome) => {
+        if (outcome.synced && outcome.pulled > 0) {
+          const updated = await listNotes({ userId: user.id });
+          setNotes(updated);
+        }
+      });
+    }
+  }, [activeUserId, user]);
 
   const refreshInsights = useCallback(async () => {
-    if (!user?.id) {
+    if (!activeUserId) {
       setInsights(null);
       return;
     }
     try {
-      const data = await computeInsights(70, user.id);
+      const data = await computeInsights(70, activeUserId);
       setInsights(data);
     } catch (e) {
       console.warn("Failed to compute insights:", e);
     }
-  }, [user]);
+  }, [activeUserId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -135,8 +140,12 @@ export default function HomeScreen() {
 
   async function startRecording() {
     if (!isAuthenticated) {
-      setAccountModalVisible(true);
-      return;
+      const remaining = await getGuestCreditsRemaining();
+      if (remaining <= 0) {
+        exitGuestMode();
+        setAccountModalVisible(true);
+        return;
+      }
     }
 
     if (!hasPermission) {
@@ -208,8 +217,13 @@ export default function HomeScreen() {
           summary: agentResult.summary ?? null,
           actionItems: agentResult.actionItems ?? [],
           keyPoints: agentResult.keyPoints ?? [],
-          userId: user?.id,
+          userId: activeUserId ?? "guest",
         });
+
+        if (!isAuthenticated) {
+          await consumeGuestCredit();
+          await refreshGuestCredits();
+        }
 
         setNotes((prev) => [note, ...prev]);
         await refreshInsights();
@@ -393,13 +407,11 @@ export default function HomeScreen() {
           </Pressable>
 
           <View style={styles.brandTitleRow}>
-            <View style={styles.brandLogoWave}>
-              <View style={[styles.brandBar, { height: 10 }]} />
-              <View style={[styles.brandBar, { height: 20 }]} />
-              <View style={[styles.brandBar, { height: 14 }]} />
-              <View style={[styles.brandBar, { height: 22 }]} />
-              <View style={[styles.brandBar, { height: 12 }]} />
-            </View>
+            <Image
+              source={require("../../../assets/images/icon.png")}
+              style={{ width: 28, height: 28, borderRadius: 8 }}
+              accessibilityLabel="KURAL Logo"
+            />
             <Text style={styles.brandTitle}>KURAL</Text>
           </View>
 

@@ -127,7 +127,7 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
   const { width, height } = useWindowDimensions();
   const [hasExited, setHasExited] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const { promptGoogleSignIn, signInWithGoogle, isAuthenticated } = useAuth();
+  const { promptGoogleSignIn, signInWithGoogle, isAuthenticated, guestCreditsRemaining, enterGuestMode } = useAuth();
 
   // Dynamically bound SVG size to never exceed 32% of viewport height or 280px
   const svgSize = Math.max(180, Math.min(width * 0.72, height * 0.32, 280));
@@ -389,6 +389,27 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
                 <Text style={styles.emailTextBtnLabel}>Sign in with email code →</Text>
               </Pressable>
 
+              {guestCreditsRemaining > 0 && (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.emailTextBtn,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  onPress={() => {
+                    if (Platform.OS !== "web") {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    }
+                    enterGuestMode();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Try free guest notes"
+                >
+                  <Text style={[styles.emailTextBtnLabel, { color: "#0D0F12" }]}>
+                    Try {guestCreditsRemaining} Free {guestCreditsRemaining === 1 ? "Note" : "Notes"} (Guest) →
+                  </Text>
+                </Pressable>
+              )}
+
               {__DEV__ && Platform.OS !== "web" && (
                 <Pressable
                   style={({ pressed }) => [
@@ -415,6 +436,11 @@ export const AnimatedLogoSplash: React.FC<AnimatedLogoSplashProps> = ({
                   </Text>
                 </Pressable>
               )}
+
+              <View style={styles.poweredByRow}>
+                <Text style={styles.poweredByText}>Powered by </Text>
+                <Text style={styles.poweredByBrand}>VHX</Text>
+              </View>
             </View>
           </Animated.View>
         </Animated.View>
@@ -600,5 +626,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#94A3B8",
     letterSpacing: 0.1,
+  },
+  poweredByRow: {
+    marginTop: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  poweredByText: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: "#64748B",
+  },
+  poweredByBrand: {
+    fontFamily: fonts.display,
+    fontSize: 12,
+    color: "#FF7A00",
+    letterSpacing: 0.8,
   },
 });

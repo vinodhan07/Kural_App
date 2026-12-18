@@ -195,7 +195,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.statValue}>{totalWords.toLocaleString()} Words</Text>
-                    <Text style={styles.statLabel}>Words Spoken in My Voice</Text>
+                    <Text style={styles.statLabel}>Words Spoken in KURAL</Text>
                   </View>
                 </View>
 

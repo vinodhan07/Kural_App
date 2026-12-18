@@ -156,7 +156,7 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
         >
           <ActivityIndicator size="small" color={colors.accent} style={{ marginRight: 10 }} />
           <View>
-            <Text style={styles.transcribingTitle}>My Voice Flowing...</Text>
+            <Text style={styles.transcribingTitle}>KURAL Listening...</Text>
             <Text style={styles.transcribingSub}>Transcribing & Auto-Categorizing</Text>
           </View>
         </Animated.View>

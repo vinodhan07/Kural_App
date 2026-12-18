@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
+import { getSupabaseClient, shouldUseSupabaseCore } from "../db/supabase.js";
 import { env } from "../config/env.js";
 import { AuthenticatedRequest } from "../auth/middleware.js";
 
@@ -69,20 +70,33 @@ export async function checkDailyQuota(
   userId: string,
   plan: "free" | "pro"
 ): Promise<{ allowed: boolean; used: number; limit: number; retryAfterSeconds: number }> {
-  await runMigrations();
-  const db = getDb();
   const now = new Date();
   const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const nextMidnight = utcMidnight + 24 * 60 * 60 * 1000;
   const limit = getDailyQuotaForPlan(plan);
 
-  const res = await db.execute({
-    sql: `SELECT COUNT(*) AS cnt FROM usage_events
-          WHERE user_id = ? AND created_at >= ? AND cached = 0`,
-    args: [userId, utcMidnight],
-  });
+  let used = 0;
+  if (shouldUseSupabaseCore()) {
+    const { count, error } = await getSupabaseClient()
+      .from("usage_events")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", utcMidnight)
+      .eq("cached", 0);
+    if (!error && typeof count === "number") {
+      used = count;
+    }
+  } else {
+    await runMigrations();
+    const db = getDb();
+    const res = await db.execute({
+      sql: `SELECT COUNT(*) AS cnt FROM usage_events
+            WHERE user_id = ? AND created_at >= ? AND cached = 0`,
+      args: [userId, utcMidnight],
+    });
+    used = Number(res.rows[0]?.cnt ?? 0);
+  }
 
-  const used = Number(res.rows[0]?.cnt ?? 0);
   return {
     allowed: used < limit,
     used,

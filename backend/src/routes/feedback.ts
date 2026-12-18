@@ -4,6 +4,7 @@ import { z } from "zod";
 import { optionalAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
+import { getSupabaseClient, shouldUseSupabaseCore } from "../db/supabase.js";
 import { logJson } from "../observability/logger.js";
 
 const router = Router();
@@ -28,25 +29,42 @@ router.post("/", optionalAuth, async (req: AuthenticatedRequest, res: Response):
     return;
   }
 
-  await runMigrations();
-  const db = getDb();
   const id = `fb_${crypto.randomUUID()}`;
   const userId = req.user?.id || `anon:${req.ip || "local"}`;
   const now = Date.now();
 
-  await db.execute({
-    sql: `INSERT INTO feedback_submissions (id, user_id, tab_type, request_type, message, attachment_name, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    args: [
-      id,
-      userId,
-      parsed.data.tabType,
-      parsed.data.requestType,
-      parsed.data.message,
-      parsed.data.attachmentName ?? null,
-      now,
-    ],
-  });
+  if (shouldUseSupabaseCore()) {
+    const { error } = await getSupabaseClient()
+      .from("feedback_submissions")
+      .insert({
+        id,
+        user_id: userId,
+        tab_type: parsed.data.tabType,
+        request_type: parsed.data.requestType,
+        message: parsed.data.message,
+        attachment_name: parsed.data.attachmentName ?? null,
+        created_at: now,
+      });
+    if (error) {
+      throw new Error(`Supabase feedback insert failed: ${error.message}`);
+    }
+  } else {
+    await runMigrations();
+    const db = getDb();
+    await db.execute({
+      sql: `INSERT INTO feedback_submissions (id, user_id, tab_type, request_type, message, attachment_name, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        id,
+        userId,
+        parsed.data.tabType,
+        parsed.data.requestType,
+        parsed.data.message,
+        parsed.data.attachmentName ?? null,
+        now,
+      ],
+    });
+  }
 
   logJson("info", "feedback_submitted", {
     requestId: req.requestId,

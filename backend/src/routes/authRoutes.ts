@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { env } from "../config/env.js";
 import {
   verifyGoogleToken,
+  verifyGoogleAccessToken,
   upsertUser,
   generateEmailOtp,
   verifyEmailOtp,
@@ -9,14 +10,15 @@ import {
   issueRefreshToken,
   rotateRefreshToken,
   revokeRefreshToken,
+  getUserProfile,
+  updateUserDisplayName,
+  getUserAccountStats,
 } from "../services/authService.js";
 import { sendOtpEmail } from "../services/emailService.js";
 import { requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { rateLimitByIp } from "../limits/rateLimiter.js";
 import { logJson } from "../observability/logger.js";
 import { RequestWithId } from "../observability/requestId.js";
-import { getDb } from "../db/client.js";
-import { runMigrations } from "../db/migrate.js";
 
 export const authRouter = Router();
 
@@ -29,11 +31,13 @@ const authLimiter = rateLimitByIp("auth", env.AUTH_RATE_LIMIT_PER_MIN, 60);
  */
 authRouter.post("/google", authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { idToken, userProfile } = req.body;
+    const { idToken, accessToken, userProfile } = req.body;
     let user;
 
     if (idToken && typeof idToken === "string") {
       user = await verifyGoogleToken(idToken);
+    } else if (accessToken && typeof accessToken === "string") {
+      user = await verifyGoogleAccessToken(accessToken);
     } else if (
       env.NODE_ENV !== "production" &&
       userProfile &&
@@ -218,32 +222,10 @@ authRouter.post("/logout", async (req: Request, res: Response): Promise<void> =>
  * Retrieves current user profile from Bearer JWT
  */
 authRouter.get("/me", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  await runMigrations();
-  const db = getDb();
-  const rowRes = await db.execute({
-    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
-    args: [req.user!.id],
-  });
-  if (rowRes.rows.length > 0) {
-    const row = rowRes.rows[0];
-    res.json({
-      success: true,
-      data: {
-        id: String(row.id),
-        email: String(row.email),
-        displayName: String(row.display_name),
-        avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
-        provider: String(row.provider),
-        role: row.role === "admin" ? "admin" : "user",
-        plan: row.plan === "pro" ? "pro" : "free",
-        createdAt: Number(row.created_at),
-      },
-    });
-    return;
-  }
+  const profile = await getUserProfile(req.user!.id);
   res.json({
     success: true,
-    data: req.user,
+    data: profile ?? req.user,
   });
 });
 
@@ -267,41 +249,17 @@ authRouter.patch("/profile", requireAuth, async (req: AuthenticatedRequest, res:
   }
 
   const displayName = lastName ? `${firstName} ${lastName}` : firstName;
-  await runMigrations();
-  const db = getDb();
-
-  await db.execute({
-    sql: `UPDATE users SET display_name = ? WHERE id = ?`,
-    args: [displayName, req.user!.id],
-  });
-
-  const userRes = await db.execute({
-    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
-    args: [req.user!.id],
-  });
-
-  const row = userRes.rows[0];
-  const updatedUser = row
-    ? {
-        id: String(row.id),
-        email: String(row.email),
-        displayName: String(row.display_name),
-        avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
-        provider: String(row.provider) as "google" | "otp" | "guest",
-        role: (row.role === "admin" ? "admin" : "user") as "user" | "admin",
-        plan: (row.plan === "pro" ? "pro" : "free") as "free" | "pro",
-        createdAt: Number(row.created_at),
-      }
-    : {
-        id: req.user!.id,
-        email: req.user!.email,
-        displayName,
-        avatarUrl: null,
-        provider: (req.user!.provider === "google" ? "google" : "otp") as "google" | "otp",
-        role: req.user!.role,
-        plan: req.user!.plan,
-        createdAt: Date.now(),
-      };
+  const persisted = await updateUserDisplayName(req.user!.id, displayName);
+  const updatedUser = persisted ?? {
+    id: req.user!.id,
+    email: req.user!.email,
+    displayName,
+    avatarUrl: null,
+    provider: (req.user!.provider === "google" ? "google" : "otp") as "google" | "otp",
+    role: req.user!.role,
+    plan: req.user!.plan,
+    createdAt: Date.now(),
+  };
 
   const token = signUserToken(updatedUser);
   res.json({
@@ -318,26 +276,10 @@ authRouter.patch("/profile", requireAuth, async (req: AuthenticatedRequest, res:
  * Returns account age in days (based on email account creation) and backend usage metrics
  */
 authRouter.get("/stats", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  await runMigrations();
-  const db = getDb();
-  const userRes = await db.execute({
-    sql: `SELECT created_at FROM users WHERE id = ?`,
-    args: [req.user!.id],
-  });
-  const createdAt = userRes.rows.length > 0 ? Number(userRes.rows[0].created_at) : Date.now();
-  const daysUsed = Math.max(1, Math.ceil((Date.now() - createdAt) / (24 * 60 * 60 * 1000)));
-
-  const usageRes = await db.execute({
-    sql: `SELECT COUNT(*) AS calls, COALESCE(SUM(output_tokens), 0) AS outputTokens FROM usage_events WHERE user_id = ?`,
-    args: [req.user!.id],
-  });
+  const stats = await getUserAccountStats(req.user!.id);
 
   res.json({
     success: true,
-    data: {
-      daysUsed,
-      createdAt,
-      totalApiCalls: Number(usageRes.rows[0]?.calls ?? 0),
-    },
+    data: stats,
   });
 });

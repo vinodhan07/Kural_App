@@ -8,6 +8,7 @@ export interface GoogleAuthUser {
 export interface GoogleAuthResult {
   success: boolean;
   idToken?: string;
+  accessToken?: string;
   user?: GoogleAuthUser;
   error?: string;
   cancelled?: boolean;

@@ -42,7 +42,7 @@ export async function processVoiceWithAgent(
   ]);
   const authHeaders: Record<string, string> = session.token
     ? { Authorization: `Bearer ${session.token}` }
-    : {};
+    : { "x-guest-trial": "1" };
 
   try {
     if (Platform.OS === "web") {

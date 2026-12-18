@@ -4,6 +4,7 @@ import { OAuth2Client } from "google-auth-library";
 import { env } from "../config/env.js";
 import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
+import { getSupabaseClient, shouldUseSupabaseCore } from "../db/supabase.js";
 
 const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID);
 
@@ -44,9 +45,57 @@ export async function upsertUser(input: {
   avatarUrl?: string | null;
   provider: "google" | "otp" | "guest";
 }): Promise<AuthenticatedUser> {
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data: existing, error: lookupErr } = await sb
+      .from("users")
+      .select("id, email, display_name, avatar_url, provider, role, plan, created_at")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+    if (lookupErr) throw new Error(`Supabase user lookup failed: ${lookupErr.message}`);
+
+    if (existing) {
+      return {
+        id: String(existing.id),
+        email: String(existing.email),
+        displayName: String(existing.display_name),
+        avatarUrl: existing.avatar_url ? String(existing.avatar_url) : null,
+        provider: String(existing.provider) as AuthenticatedUser["provider"],
+        role: existing.role === "admin" ? "admin" : "user",
+        plan: existing.plan === "pro" ? "pro" : "free",
+        createdAt: Number(existing.created_at),
+      };
+    }
+
+    const now = Date.now();
+    const { error: insertErr } = await sb.from("users").insert({
+      id: input.id,
+      email: normalizedEmail,
+      display_name: input.displayName,
+      avatar_url: input.avatarUrl ?? null,
+      provider: input.provider,
+      role: "user",
+      plan: "free",
+      created_at: now,
+    });
+    if (insertErr) throw new Error(`Supabase user insert failed: ${insertErr.message}`);
+
+    return {
+      id: input.id,
+      email: normalizedEmail,
+      displayName: input.displayName,
+      avatarUrl: input.avatarUrl ?? null,
+      provider: input.provider,
+      role: "user",
+      plan: "free",
+      createdAt: now,
+    };
+  }
+
   await runMigrations();
   const db = getDb();
-  const normalizedEmail = input.email.trim().toLowerCase();
 
   const existing = await db.execute({
     sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE email = ?`,
@@ -94,12 +143,25 @@ export async function upsertUser(input: {
 }
 
 export async function issueRefreshToken(userId: string): Promise<string> {
-  await runMigrations();
-  const db = getDb();
   const rawToken = crypto.randomBytes(48).toString("base64url");
   const tokenHash = sha256(rawToken);
   const now = Date.now();
   const expiresAt = now + 30 * 24 * 60 * 60 * 1000; // 30 days
+
+  if (shouldUseSupabaseCore()) {
+    const { error } = await getSupabaseClient().from("refresh_tokens").insert({
+      id: crypto.randomUUID(),
+      user_id: userId,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+      created_at: now,
+    });
+    if (error) throw new Error(`Supabase refresh token insert failed: ${error.message}`);
+    return rawToken;
+  }
+
+  await runMigrations();
+  const db = getDb();
 
   await db.execute({
     sql: `INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, created_at)
@@ -115,10 +177,55 @@ export async function rotateRefreshToken(rawToken: string): Promise<{
   refreshToken: string;
   user: AuthenticatedUser;
 }> {
-  await runMigrations();
-  const db = getDb();
   const tokenHash = sha256(rawToken);
   const now = Date.now();
+
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data: rtRow, error } = await sb
+      .from("refresh_tokens")
+      .select("id, user_id, expires_at, revoked_at")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+    if (error || !rtRow) throw new Error("Invalid refresh token");
+
+    if (rtRow.revoked_at !== null && rtRow.revoked_at !== undefined) {
+      await sb
+        .from("refresh_tokens")
+        .update({ revoked_at: now })
+        .eq("user_id", rtRow.user_id)
+        .is("revoked_at", null);
+      throw new Error("Refresh token has been revoked");
+    }
+    if (Number(rtRow.expires_at) < now) {
+      throw new Error("Refresh token expired");
+    }
+
+    await sb.from("refresh_tokens").update({ revoked_at: now }).eq("id", rtRow.id);
+    const { data: uRow, error: uErr } = await sb
+      .from("users")
+      .select("id, email, display_name, avatar_url, provider, role, plan, created_at")
+      .eq("id", rtRow.user_id)
+      .single();
+    if (uErr || !uRow) throw new Error("User not found");
+
+    const user: AuthenticatedUser = {
+      id: String(uRow.id),
+      email: String(uRow.email),
+      displayName: String(uRow.display_name),
+      avatarUrl: uRow.avatar_url ? String(uRow.avatar_url) : null,
+      provider: String(uRow.provider) as AuthenticatedUser["provider"],
+      role: uRow.role === "admin" ? "admin" : "user",
+      plan: uRow.plan === "pro" ? "pro" : "free",
+      createdAt: Number(uRow.created_at),
+    };
+    const token = signUserToken(user);
+    const refreshToken = await issueRefreshToken(user.id);
+    return { token, refreshToken, user };
+  }
+
+  await runMigrations();
+  const db = getDb();
 
   const res = await db.execute({
     sql: `SELECT rt.id AS rt_id, rt.user_id, rt.expires_at, rt.revoked_at,
@@ -170,6 +277,15 @@ export async function rotateRefreshToken(rawToken: string): Promise<{
 }
 
 export async function revokeRefreshToken(rawToken: string): Promise<void> {
+  if (shouldUseSupabaseCore()) {
+    await getSupabaseClient()
+      .from("refresh_tokens")
+      .update({ revoked_at: Date.now() })
+      .eq("token_hash", sha256(rawToken))
+      .is("revoked_at", null);
+    return;
+  }
+
   await runMigrations();
   const db = getDb();
   await db.execute({
@@ -220,11 +336,94 @@ export async function verifyGoogleToken(idToken: string): Promise<AuthenticatedU
   });
 }
 
+export async function verifyGoogleAccessToken(accessToken: string): Promise<AuthenticatedUser> {
+  const tokenInfoRes = await fetch(
+    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+  );
+  if (!tokenInfoRes.ok) {
+    throw new Error("Invalid Google access token");
+  }
+  const tokenInfo = (await tokenInfoRes.json()) as {
+    aud?: string;
+    azp?: string;
+    sub?: string;
+    email?: string;
+    email_verified?: string | boolean;
+  };
+
+  if (env.GOOGLE_CLIENT_ID) {
+    const clientMatch = tokenInfo.aud === env.GOOGLE_CLIENT_ID || tokenInfo.azp === env.GOOGLE_CLIENT_ID;
+    if (!clientMatch) {
+      throw new Error("Google access token client mismatch");
+    }
+  }
+
+  const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!userInfoRes.ok) {
+    throw new Error("Could not retrieve Google user info");
+  }
+  const info = (await userInfoRes.json()) as {
+    sub?: string;
+    email?: string;
+    name?: string;
+    picture?: string;
+  };
+
+  if (!info.email) {
+    throw new Error("Google account email is missing");
+  }
+
+  return upsertUser({
+    id: `usr_${info.sub || tokenInfo.sub || Date.now()}`,
+    email: info.email,
+    displayName: info.name || info.email.split("@")[0] || "Google User",
+    avatarUrl: info.picture || null,
+    provider: "google",
+  });
+}
+
 export async function generateEmailOtp(email: string): Promise<string> {
-  await runMigrations();
-  const db = getDb();
   const normalizedEmail = email.trim().toLowerCase();
   const now = Date.now();
+
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data: existing } = await sb
+      .from("otp_codes")
+      .select("last_requested_at")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
+    if (existing) {
+      const lastRequestedAt = Number(existing.last_requested_at);
+      if (now - lastRequestedAt < 30 * 1000) {
+        const waitSecs = Math.ceil((30 * 1000 - (now - lastRequestedAt)) / 1000);
+        throw new Error(`Please wait ${waitSecs} seconds before requesting a new code.`);
+      }
+    }
+
+    const code = crypto.randomInt(100000, 999999).toString();
+    const codeHash = sha256(code);
+    const expiresAt = now + 10 * 60 * 1000;
+
+    const { error } = await sb.from("otp_codes").upsert(
+      {
+        email: normalizedEmail,
+        code_hash: codeHash,
+        expires_at: expiresAt,
+        attempts: 0,
+        last_requested_at: now,
+      },
+      { onConflict: "email" }
+    );
+    if (error) throw new Error(`Supabase OTP upsert failed: ${error.message}`);
+    return code;
+  }
+
+  await runMigrations();
+  const db = getDb();
 
   const existing = await db.execute({
     sql: `SELECT last_requested_at FROM otp_codes WHERE email = ?`,
@@ -258,10 +457,47 @@ export async function generateEmailOtp(email: string): Promise<string> {
 }
 
 export async function verifyEmailOtp(email: string, code: string): Promise<AuthenticatedUser> {
-  await runMigrations();
-  const db = getDb();
   const normalizedEmail = email.trim().toLowerCase();
   const now = Date.now();
+
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data: record } = await sb
+      .from("otp_codes")
+      .select("code_hash, expires_at, attempts")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
+    if (!record) throw new Error("Invalid verification code");
+    if (now > Number(record.expires_at)) {
+      await sb.from("otp_codes").delete().eq("email", normalizedEmail);
+      throw new Error("Verification code has expired. Please request a new one");
+    }
+
+    const nextAttempts = Number(record.attempts) + 1;
+    if (nextAttempts > 5) {
+      await sb.from("otp_codes").delete().eq("email", normalizedEmail);
+      throw new Error("Too many failed attempts. Please request a new code.");
+    }
+
+    if (String(record.code_hash) !== sha256(code.trim())) {
+      await sb.from("otp_codes").update({ attempts: nextAttempts }).eq("email", normalizedEmail);
+      throw new Error("Invalid verification code");
+    }
+
+    await sb.from("otp_codes").delete().eq("email", normalizedEmail);
+    const name = normalizedEmail.split("@")[0] || "Voice User";
+    return upsertUser({
+      id: `usr_otp_${sha256(normalizedEmail).slice(0, 12)}`,
+      email: normalizedEmail,
+      displayName: name.charAt(0).toUpperCase() + name.slice(1),
+      avatarUrl: null,
+      provider: "otp",
+    });
+  }
+
+  await runMigrations();
+  const db = getDb();
 
   const res = await db.execute({
     sql: `SELECT code_hash, expires_at, attempts FROM otp_codes WHERE email = ?`,
@@ -302,4 +538,169 @@ export async function verifyEmailOtp(email: string, code: string): Promise<Authe
     avatarUrl: null,
     provider: "otp",
   });
+}
+
+export async function getUserProfile(userId: string): Promise<AuthenticatedUser | null> {
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data, error } = await sb
+      .from("users")
+      .select("id, email, display_name, avatar_url, provider, role, plan, created_at")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Supabase getUserProfile failed: ${error.message}`);
+    }
+    if (!data) {
+      return null;
+    }
+    return {
+      id: String(data.id),
+      email: String(data.email),
+      displayName: String(data.display_name),
+      avatarUrl: data.avatar_url ? String(data.avatar_url) : null,
+      provider: String(data.provider) as "google" | "otp" | "guest",
+      role: (data.role === "admin" ? "admin" : "user") as "user" | "admin",
+      plan: (data.plan === "pro" ? "pro" : "free") as "free" | "pro",
+      createdAt: Number(data.created_at),
+    };
+  }
+
+  await runMigrations();
+  const db = getDb();
+  const rowRes = await db.execute({
+    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
+    args: [userId],
+  });
+  if (rowRes.rows.length === 0) {
+    return null;
+  }
+  const row = rowRes.rows[0];
+  return {
+    id: String(row.id),
+    email: String(row.email),
+    displayName: String(row.display_name),
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+    provider: String(row.provider) as "google" | "otp" | "guest",
+    role: (row.role === "admin" ? "admin" : "user") as "user" | "admin",
+    plan: (row.plan === "pro" ? "pro" : "free") as "free" | "pro",
+    createdAt: Number(row.created_at),
+  };
+}
+
+export async function updateUserDisplayName(
+  userId: string,
+  displayName: string
+): Promise<AuthenticatedUser | null> {
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data, error } = await sb
+      .from("users")
+      .update({ display_name: displayName })
+      .eq("id", userId)
+      .select("id, email, display_name, avatar_url, provider, role, plan, created_at")
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Supabase updateUserDisplayName failed: ${error.message}`);
+    }
+    if (!data) {
+      return null;
+    }
+    return {
+      id: String(data.id),
+      email: String(data.email),
+      displayName: String(data.display_name),
+      avatarUrl: data.avatar_url ? String(data.avatar_url) : null,
+      provider: String(data.provider) as "google" | "otp" | "guest",
+      role: (data.role === "admin" ? "admin" : "user") as "user" | "admin",
+      plan: (data.plan === "pro" ? "pro" : "free") as "free" | "pro",
+      createdAt: Number(data.created_at),
+    };
+  }
+
+  await runMigrations();
+  const db = getDb();
+
+  await db.execute({
+    sql: `UPDATE users SET display_name = ? WHERE id = ?`,
+    args: [displayName, userId],
+  });
+
+  const userRes = await db.execute({
+    sql: `SELECT id, email, display_name, avatar_url, provider, role, plan, created_at FROM users WHERE id = ?`,
+    args: [userId],
+  });
+
+  const row = userRes.rows[0];
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: String(row.id),
+    email: String(row.email),
+    displayName: String(row.display_name),
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
+    provider: String(row.provider) as "google" | "otp" | "guest",
+    role: (row.role === "admin" ? "admin" : "user") as "user" | "admin",
+    plan: (row.plan === "pro" ? "pro" : "free") as "free" | "pro",
+    createdAt: Number(row.created_at),
+  };
+}
+
+export async function getUserAccountStats(
+  userId: string
+): Promise<{ daysUsed: number; createdAt: number; totalApiCalls: number }> {
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const { data: userRow, error: userError } = await sb
+      .from("users")
+      .select("created_at")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (userError) {
+      throw new Error(`Supabase getUserAccountStats (users) failed: ${userError.message}`);
+    }
+
+    const createdAt = userRow?.created_at ? Number(userRow.created_at) : Date.now();
+    const daysUsed = Math.max(1, Math.ceil((Date.now() - createdAt) / (24 * 60 * 60 * 1000)));
+
+    const { count, error: usageError } = await sb
+      .from("usage_events")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId);
+
+    if (usageError) {
+      throw new Error(`Supabase getUserAccountStats (usage_events) failed: ${usageError.message}`);
+    }
+
+    return {
+      daysUsed,
+      createdAt,
+      totalApiCalls: count ?? 0,
+    };
+  }
+
+  await runMigrations();
+  const db = getDb();
+  const userRes = await db.execute({
+    sql: `SELECT created_at FROM users WHERE id = ?`,
+    args: [userId],
+  });
+  const createdAt = userRes.rows.length > 0 ? Number(userRes.rows[0].created_at) : Date.now();
+  const daysUsed = Math.max(1, Math.ceil((Date.now() - createdAt) / (24 * 60 * 60 * 1000)));
+
+  const usageRes = await db.execute({
+    sql: `SELECT COUNT(*) AS calls, COALESCE(SUM(output_tokens), 0) AS outputTokens FROM usage_events WHERE user_id = ?`,
+    args: [userId],
+  });
+
+  return {
+    daysUsed,
+    createdAt,
+    totalApiCalls: Number(usageRes.rows[0]?.calls ?? 0),
+  };
 }

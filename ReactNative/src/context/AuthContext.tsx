@@ -8,9 +8,20 @@ import {
 } from "@/services/authStorage";
 import { googleAuth } from "@/services/googleAuth";
 import { getBackendBaseUrl } from "@/services/apiConfig";
+import { getGuestCreditsRemaining } from "@/services/guestCredits";
 
 export interface AuthContextType extends AuthState {
-  signInWithGoogle: (idToken?: string, profile?: Partial<UserProfile>) => Promise<boolean>;
+  isBootstrapping: boolean;
+  isGuestMode: boolean;
+  guestCreditsRemaining: number;
+  enterGuestMode: () => void;
+  exitGuestMode: () => void;
+  refreshGuestCredits: () => Promise<number>;
+  signInWithGoogle: (
+    idToken?: string,
+    profile?: Partial<UserProfile>,
+    accessToken?: string
+  ) => Promise<boolean>;
   promptGoogleSignIn: () => Promise<boolean>;
   sendEmailOtp: (email: string) => Promise<{ success: boolean; message: string; devCode?: string }>;
   verifyEmailOtp: (email: string, code: string) => Promise<boolean>;
@@ -25,6 +36,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isGuestMode, setIsGuestMode] = useState(false);
+  const [guestCreditsRemaining, setGuestCreditsRemaining] = useState(3);
 
   // Environment-provided Google OAuth Web Client ID (used as server audience for native and web)
   const webClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB;
@@ -39,39 +53,107 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [webClientId]);
 
-  // Load existing session on mount
+  // Load existing session on mount and validate/refresh against backend
   useEffect(() => {
     (async () => {
       try {
+        const remaining = await getGuestCreditsRemaining();
+        setGuestCreditsRemaining(remaining);
         const session = await getAuthSession();
         if (session.token && session.user) {
-          setToken(session.token);
-          setUser(session.user);
+          const backendUrl = getBackendBaseUrl();
+          try {
+            const meRes = await fetch(`${backendUrl}/api/v1/auth/me`, {
+              headers: { Authorization: `Bearer ${session.token}` },
+            });
+            if (meRes.ok) {
+              setToken(session.token);
+              setUser(session.user);
+            } else if (meRes.status === 401 && session.refreshToken) {
+              const refRes = await fetch(`${backendUrl}/api/v1/auth/refresh`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ refreshToken: session.refreshToken }),
+              });
+              const refJson = await refRes.json().catch(() => null);
+              if (refRes.ok && refJson?.success && refJson.data?.token) {
+                await saveAuthSession(
+                  refJson.data.token,
+                  refJson.data.user || session.user,
+                  refJson.data.refreshToken
+                );
+                setToken(refJson.data.token);
+                setUser(refJson.data.user || session.user);
+              } else {
+                await clearAuthSession();
+              }
+            } else if (meRes.status === 401) {
+              await clearAuthSession();
+            } else {
+              // Offline or 5xx — keep cached session so offline notes still work
+              setToken(session.token);
+              setUser(session.user);
+            }
+          } catch {
+            // Network offline — keep cached session for offline-first SQLite access
+            setToken(session.token);
+            setUser(session.user);
+          }
         }
       } catch (e) {
         console.warn("Failed to load auth session on boot:", e);
       } finally {
         setIsLoading(false);
+        setIsBootstrapping(false);
       }
     })();
   }, []);
 
   const isAuthenticated = Boolean(token && user);
 
-  const applyAuthUser = useCallback(async (receivedToken: string, receivedUser: UserProfile) => {
-    await saveAuthSession(receivedToken, receivedUser);
-    setToken(receivedToken);
-    setUser(receivedUser);
+  const refreshGuestCredits = useCallback(async (): Promise<number> => {
+    const remaining = await getGuestCreditsRemaining();
+    setGuestCreditsRemaining(remaining);
+    return remaining;
   }, []);
 
+  const enterGuestMode = useCallback(() => {
+    setIsGuestMode(true);
+  }, []);
+
+  const exitGuestMode = useCallback(() => {
+    setIsGuestMode(false);
+  }, []);
+
+  const applyAuthUser = useCallback(
+    async (receivedToken: string, receivedUser: UserProfile, receivedRefreshToken?: string | null) => {
+      await saveAuthSession(receivedToken, receivedUser, receivedRefreshToken);
+      setIsGuestMode(false);
+      setToken(receivedToken);
+      setUser(receivedUser);
+    },
+    []
+  );
+
   const signInWithGoogle = useCallback(
-    async (providedIdToken?: string, profile?: Partial<UserProfile>): Promise<boolean> => {
+    async (
+      providedIdToken?: string,
+      profile?: Partial<UserProfile>,
+      providedAccessToken?: string
+    ): Promise<boolean> => {
       try {
         setIsLoading(true);
         const backendUrl = getBackendBaseUrl();
-        const payload: { idToken?: string; userProfile?: Partial<UserProfile> } = {};
+        const payload: {
+          idToken?: string;
+          accessToken?: string;
+          userProfile?: Partial<UserProfile>;
+        } = {};
         if (providedIdToken) {
           payload.idToken = providedIdToken;
+        }
+        if (providedAccessToken) {
+          payload.accessToken = providedAccessToken;
         }
         if (profile) {
           payload.userProfile = profile;
@@ -88,8 +170,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error(json?.error?.message || "Google authentication failed");
         }
 
-        const { token: receivedToken, user: receivedUser } = json.data;
-        await applyAuthUser(receivedToken, receivedUser);
+        const { token: receivedToken, refreshToken: receivedRefresh, user: receivedUser } = json.data;
+        await applyAuthUser(receivedToken, receivedUser, receivedRefresh);
         return true;
       } catch (err) {
         console.warn("[AuthContext] Google sign-in error:", err instanceof Error ? err.message : err);
@@ -129,7 +211,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      if (result.idToken) {
+      if (result.idToken || result.accessToken) {
         return await signInWithGoogle(
           result.idToken,
           result.user
@@ -139,7 +221,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 displayName: result.user.name || result.user.email.split("@")[0],
                 avatarUrl: result.user.photo || null,
               }
-            : undefined
+            : undefined,
+          result.accessToken
         );
       } else if (result.user) {
         return await signInWithGoogle(undefined, {
@@ -194,8 +277,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!res.ok || !json.success) {
           throw new Error(json?.error?.message || "Invalid verification code");
         }
-        const { token: receivedToken, user: receivedUser } = json.data;
-        await applyAuthUser(receivedToken, receivedUser);
+        const { token: receivedToken, refreshToken: receivedRefresh, user: receivedUser } = json.data;
+        await applyAuthUser(receivedToken, receivedUser, receivedRefresh);
         return true;
       } catch (err) {
         console.error("OTP verification error:", err);
@@ -271,8 +354,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = useCallback(async (): Promise<void> => {
     setIsLoading(true);
+    try {
+      const session = await getAuthSession();
+      if (session.refreshToken) {
+        const backendUrl = getBackendBaseUrl();
+        await fetch(`${backendUrl}/api/v1/auth/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: session.refreshToken }),
+        }).catch(() => {});
+      }
+    } catch {
+      // Ignore network failure on logout
+    }
     await googleAuth.signOut();
     await clearAuthSession();
+    setIsGuestMode(false);
     setToken(null);
     setUser(null);
     setIsLoading(false);
@@ -282,6 +379,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () => ({
       isAuthenticated,
       isLoading,
+      isBootstrapping,
+      isGuestMode,
+      guestCreditsRemaining,
+      enterGuestMode,
+      exitGuestMode,
+      refreshGuestCredits,
       user,
       token,
       signInWithGoogle,
@@ -295,6 +398,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [
       isAuthenticated,
       isLoading,
+      isBootstrapping,
+      isGuestMode,
+      guestCreditsRemaining,
+      enterGuestMode,
+      exitGuestMode,
+      refreshGuestCredits,
       user,
       token,
       signInWithGoogle,

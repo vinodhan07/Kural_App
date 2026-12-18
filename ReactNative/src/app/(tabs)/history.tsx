@@ -192,7 +192,7 @@ export default function NotesHistoryScreen() {
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.eyebrow}>MY VOICE</Text>
+            <Text style={styles.eyebrow}>KURAL</Text>
             <Text style={styles.title}>Notes</Text>
           </View>
           <View style={styles.headerActions}>

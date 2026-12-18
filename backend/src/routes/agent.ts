@@ -9,7 +9,7 @@ import {
   TransformRequestSchema,
   VocabularyPromptSchema,
 } from "../schemas/voiceAgent.js";
-import { optionalAuth, AuthenticatedRequest } from "../auth/middleware.js";
+import { optionalAuth, requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { rateLimitByIp, quotaGuardMiddleware } from "../limits/rateLimiter.js";
 import {
   buildCacheKey,
@@ -22,6 +22,22 @@ import { traceLlmCall } from "../observability/tracer.js";
 
 const router = Router();
 const aiRateLimiter = rateLimitByIp("ai", env.RATE_LIMIT_PER_MIN, 60);
+const guestTrialLimiter = rateLimitByIp("guest_trial", 5, 86400);
+
+function allowAuthOrGuestTrial(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  if (req.user?.id) {
+    next();
+    return;
+  }
+  if (req.headers["x-guest-trial"] === "1") {
+    guestTrialLimiter(req, res, next);
+    return;
+  }
+  res.status(401).json({
+    success: false,
+    error: { code: "UNAUTHORIZED", message: "Authentication required" },
+  });
+}
 
 // Ensure temporary uploads directory exists
 const tempUploadDir = path.resolve("./temp/uploads");
@@ -55,10 +71,35 @@ const storage = multer.diskStorage({
   },
 });
 
+const ALLOWED_AUDIO_EXTENSIONS = new Set([".m4a", ".mp3", ".mp4", ".wav", ".webm", ".ogg", ".aac", ".3gp"]);
+const ALLOWED_AUDIO_MIMES = new Set([
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/webm",
+  "audio/ogg",
+  "audio/aac",
+  "audio/3gpp",
+  "video/webm",
+]);
+
 const upload = multer({
   storage,
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB max audio limit
+    fileSize: 25 * 1024 * 1024, // 25MB max audio limit (matches Groq Whisper limit)
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    const mime = (file.mimetype || "").toLowerCase();
+    if (ALLOWED_AUDIO_MIMES.has(mime) || (ext && ALLOWED_AUDIO_EXTENSIONS.has(ext))) {
+      cb(null, true);
+      return;
+    }
+    cb(new Error("Unsupported file type. Only audio recordings (.m4a, .mp3, .wav, .webm, .ogg, .aac) are allowed."));
   },
 });
 
@@ -73,6 +114,7 @@ router.post(
   "/process",
   aiRateLimiter,
   optionalAuth,
+  allowAuthOrGuestTrial,
   quotaGuardMiddleware,
   upload.single("audio"),
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
@@ -183,7 +225,7 @@ router.post(
 router.post(
   "/transform",
   aiRateLimiter,
-  optionalAuth,
+  requireAuth,
   quotaGuardMiddleware,
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {

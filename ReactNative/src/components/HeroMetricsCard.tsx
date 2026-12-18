@@ -57,7 +57,7 @@ export const HeroMetricsCard: React.FC<HeroMetricsCardProps> = ({
     {
       value: `${currentWpm} WPM`,
       label: "speaking velocity",
-      subtext: "Top 2% of My Voice speakers — speaking at the speed of thought!",
+      subtext: "Top 2% of KURAL speakers — speaking at the speed of thought!",
     },
   ];
 

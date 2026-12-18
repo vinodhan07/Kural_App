@@ -39,7 +39,7 @@ export function buildVoiceAgentPrompt(
       ? `TARGET/SPOKEN LANGUAGE HINT: "${language}". Preserve this language in cleanedText, summary, actionItems, and keyPoints.`
       : `MULTILINGUAL SUPPORT: The speaker may speak in Tamil (தமிழ்), English, Tanglish (Tamil + English code-switching), or another language. Always keep cleanedText, summary, actionItems, and keyPoints in the speaker's original language without unwanted translation.`;
 
-  const systemPrompt = `You are the My Voice AI Executive Voice Agent.
+  const systemPrompt = `You are the KURAL AI Executive Voice Agent.
 Your job is to transform raw, spoken multilingual voice dictation into clear, polished writing.
 
 ${languageNote}
