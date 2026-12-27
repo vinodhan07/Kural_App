@@ -15,6 +15,17 @@ export function shouldUseSupabaseCore(): boolean {
   return env.NODE_ENV !== "test" && isSupabaseConfigured();
 }
 
+/** True when Supabase is not in use, or when it answers a trivial query. */
+export async function checkSupabaseReady(): Promise<boolean> {
+  if (!shouldUseSupabaseCore()) return true;
+  try {
+    const { error } = await getSupabaseClient().from("users").select("id").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export function getSupabaseClient(): SupabaseClient {
   if (!isSupabaseConfigured()) {
     throw new Error("Supabase is not configured (missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY)");

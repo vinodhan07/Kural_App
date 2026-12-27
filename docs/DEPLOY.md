@@ -18,6 +18,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
+## Database Migrations
+Run new files in `backend/supabase/migrations/` in the Supabase SQL Editor **before** deploying the backend. `003_notes_server_updated_at.sql` is required for cloud sync; it is safe to run more than once and works with the previous backend version.
+
 ## Rollback Steps
 1. In Render dashboard, select the previous healthy deployment and click **Rollback**.
 2. Verify `GET /api/ready` returns `200 OK` with `{"status":"ready","checks":{"database":"ok"}}`.

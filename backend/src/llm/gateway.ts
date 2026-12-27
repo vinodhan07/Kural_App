@@ -31,6 +31,9 @@ const GROQ_CANDIDATE_MODELS = [
 
 const MAX_OUTPUT_TOKENS = 1500;
 
+/** Model name reported when every provider failed and the raw text is returned. */
+export const DEGRADED_MODEL = "degraded-fallback";
+
 function estimateCostUsd(inputTokens: number, outputTokens: number): number {
   return Number(((inputTokens * 0.15 + outputTokens * 0.6) / 1_000_000).toFixed(6));
 }
@@ -183,7 +186,7 @@ export async function gatewayRunVoiceAgent(params: {
     userId,
     requestId,
     feature: "voice_agent",
-    model: "degraded-fallback",
+    model: DEGRADED_MODEL,
     promptVersion: version,
     inputTokens: 0,
     outputTokens: 0,
@@ -195,7 +198,7 @@ export async function gatewayRunVoiceAgent(params: {
   });
   return {
     output: degraded,
-    model: "degraded-fallback",
+    model: DEGRADED_MODEL,
     promptVersion: version,
     inputTokens: 0,
     outputTokens: 0,

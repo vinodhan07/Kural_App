@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { getAuthSession } from "./authStorage";
-import { getBackendBaseUrl } from "./apiConfig";
+import { authFetch } from "./session";
 import { getDb } from "./db";
 import { getAppSettings } from "./settingsStorage";
 import type { ActionItem } from "./noteStorage";
@@ -44,6 +44,18 @@ export interface SyncOutcome {
   pushed: number;
   pulled: number;
 }
+
+interface SyncResponse {
+  notes: RemoteNoteDto[];
+  deletedIds: string[];
+  serverTime: number;
+}
+
+// The server accepts at most 100 changes and 2 MB per request
+const MAX_BATCH_ITEMS = 50;
+const MAX_BATCH_CHARS = 400_000;
+// Upload-only requests ask for changes since the far future, so nothing is downloaded twice
+const NO_DOWNLOAD = 8_640_000_000_000_000;
 
 let activeSyncPromise: Promise<SyncOutcome> | null = null;
 
@@ -93,6 +105,14 @@ function safeParseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+function postSync(body: Record<string, unknown>): Promise<Response> {
+  return authFetch("/api/v1/notes/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
 async function runSync(userId: string): Promise<SyncOutcome> {
   const session = await getAuthSession();
   if (!session.token || !session.user || session.user.id !== userId) {
@@ -113,54 +133,79 @@ async function runSync(userId: string): Promise<SyncOutcome> {
   const upserts = pendingRows
     .filter((r) => r.sync_status === "pending" && !r.deleted_at)
     .map((r) => ({
-      ...(r.remote_id ? { id: r.remote_id } : {}),
-      clientId: r.client_id || `local_${userId}_${r.id}`,
-      text: r.text,
-      summary: r.summary,
-      mode: r.mode || "quick_clean",
-      category: r.category || "Personal",
-      durationMs: r.duration_ms || 0,
-      expansionsApplied: r.expansions_applied || 0,
-      actionItems: safeParseJson<ActionItem[]>(r.action_items, []),
-      keyPoints: safeParseJson<string[]>(r.key_points, []),
-      createdAt: r.created_at,
-      updatedAt: r.updated_at || r.created_at,
+      rowId: r.id,
+      note: {
+        ...(r.remote_id ? { id: r.remote_id } : {}),
+        clientId: r.client_id || `local_${userId}_${r.id}`,
+        text: r.text,
+        summary: r.summary,
+        mode: r.mode || "quick_clean",
+        category: r.category || "Personal",
+        durationMs: Math.round(r.duration_ms || 0),
+        expansionsApplied: r.expansions_applied || 0,
+        actionItems: safeParseJson<ActionItem[]>(r.action_items, []),
+        keyPoints: safeParseJson<string[]>(r.key_points, []),
+        createdAt: r.created_at,
+        updatedAt: r.updated_at || r.created_at,
+      },
     }));
-
-  const deletedIds = pendingRows
-    .filter((r) => r.sync_status === "deleted" && Boolean(r.remote_id))
-    .map((r) => r.remote_id as string);
+  const deletedRows = pendingRows.filter((r) => r.sync_status === "deleted");
 
   const lastSyncAt = await getLastSyncAt(userId);
-  const backendUrl = getBackendBaseUrl();
+  const uploadedIds = new Set<number>();
 
-  const res = await fetch(`${backendUrl}/api/v1/notes/sync`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.token}`,
-    },
-    body: JSON.stringify({
-      lastSyncAt,
-      upserts,
-      deletedIds,
-    }),
-  });
-
-  if (!res.ok) {
-    return { synced: false, pushed: 0, pulled: 0 };
-  }
-
-  const json = (await res.json()) as {
-    success: boolean;
-    data?: {
-      notes: RemoteNoteDto[];
-      deletedIds: string[];
-      serverTime: number;
-    };
+  // Push local changes first, in batches
+  let batch: typeof upserts = [];
+  let batchChars = 0;
+  const flush = async (): Promise<boolean> => {
+    if (batch.length === 0) return true;
+    const sent = batch;
+    batch = [];
+    batchChars = 0;
+    const res = await postSync({ lastSyncAt: NO_DOWNLOAD, upserts: sent.map((u) => u.note) });
+    if (res.status === 400 && sent.length > 1) {
+      // One invalid note must not block the others: send them one by one
+      for (const item of sent) {
+        const single = await postSync({ lastSyncAt: NO_DOWNLOAD, upserts: [item.note] });
+        if (single.ok) uploadedIds.add(item.rowId);
+        else if (single.status !== 400) return false;
+      }
+      return true;
+    }
+    if (res.status === 400) return true; // Rejected note stays on the device as pending
+    if (!res.ok) return false;
+    sent.forEach((u) => uploadedIds.add(u.rowId));
+    return true;
   };
 
-  if (!json.success || !json.data) {
+  let uploadOk = true;
+  for (const item of upserts) {
+    const size = JSON.stringify(item.note).length;
+    if (batch.length >= MAX_BATCH_ITEMS || (batch.length > 0 && batchChars + size > MAX_BATCH_CHARS)) {
+      uploadOk = await flush();
+      if (!uploadOk) break;
+    }
+    batch.push(item);
+    batchChars += size;
+  }
+  uploadOk = uploadOk && (await flush());
+
+  const deletedIds = deletedRows.flatMap((r) => (r.remote_id ? [r.remote_id] : []));
+  for (let i = 0; uploadOk && i < deletedIds.length; i += MAX_BATCH_ITEMS) {
+    const res = await postSync({
+      lastSyncAt: NO_DOWNLOAD,
+      deletedIds: deletedIds.slice(i, i + MAX_BATCH_ITEMS),
+    });
+    uploadOk = res.ok;
+  }
+
+  // Then download everything that changed, including what was just pushed
+  const res = uploadOk ? await postSync({ lastSyncAt }) : null;
+  const json = res?.ok
+    ? ((await res.json()) as { success: boolean; data?: SyncResponse })
+    : null;
+
+  if (!json?.success || !json.data) {
     return { synced: false, pushed: 0, pulled: 0 };
   }
 
@@ -168,16 +213,19 @@ async function runSync(userId: string): Promise<SyncOutcome> {
 
   await db.withTransactionAsync(async () => {
     // Purge locally deleted tombstones that have been pushed
+    for (const row of deletedRows) {
+      await db.runAsync("DELETE FROM notes WHERE id = ?", row.id);
+    }
     for (const row of pendingRows) {
-      if (row.sync_status === "deleted") {
-        await db.runAsync("DELETE FROM notes WHERE id = ?", row.id);
-      } else if (row.sync_status === "pending") {
-        await db.runAsync(
-          "UPDATE notes SET sync_status = 'synced', synced_at = ? WHERE id = ?",
-          serverTime,
-          row.id
-        );
-      }
+      if (!uploadedIds.has(row.id)) continue;
+      // Matching updated_at keeps a note pending if it was edited during the upload
+      await db.runAsync(
+        `UPDATE notes SET sync_status = 'synced', synced_at = ?
+         WHERE id = ? AND updated_at = ? AND sync_status = 'pending'`,
+        serverTime,
+        row.id,
+        row.updated_at
+      );
     }
 
     // Apply remote deletions
@@ -253,7 +301,7 @@ async function runSync(userId: string): Promise<SyncOutcome> {
   await setLastSyncAt(userId, serverTime);
   return {
     synced: true,
-    pushed: upserts.length + deletedIds.length,
+    pushed: uploadedIds.size + deletedRows.length,
     pulled: remoteNotes.length + remoteDeletedIds.length,
   };
 }

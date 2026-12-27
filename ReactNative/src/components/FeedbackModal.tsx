@@ -8,12 +8,10 @@ import {
   TextInput,
   Alert,
   ScrollView,
-  Platform,
   ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useAuth } from "@/context/AuthContext";
-import { getBackendBaseUrl } from "@/services/apiConfig";
+import { authFetch } from "@/services/session";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 export type FeedbackTab = "issue" | "feedback";
@@ -39,37 +37,17 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   initialTab = "issue",
   onClose,
 }) => {
-  const { token } = useAuth();
   const [activeTab, setActiveTab] = useState<FeedbackTab>(initialTab);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedIssueTypes, setSelectedIssueTypes] = useState<IssueRequestType[]>([]);
   const [selectedFeedbackType, setSelectedFeedbackType] = useState<FeedbackCategory | null>(null);
   const [details, setDetails] = useState("");
-  const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
 
   function toggleIssueType(type: IssueRequestType) {
     setSelectedIssueTypes((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
-  }
-
-  function handleAttach() {
-    if (Platform.OS === "web" && typeof document !== "undefined") {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*,.txt,.log,.pdf";
-      input.onchange = () => {
-        const file = input.files?.[0];
-        if (file) {
-          setAttachmentName(`${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`);
-        }
-      };
-      input.click();
-      return;
-    }
-    setAttachmentName(`kural-diagnostics-${Date.now()}.log`);
-    Alert.alert("Attached", "Device diagnostic log attached.");
   }
 
   async function handleSend() {
@@ -85,17 +63,15 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
     setIsSending(true);
     try {
-      const res = await fetch(`${getBackendBaseUrl()}/api/v1/feedback`, {
+      const res = await authFetch("/api/v1/feedback", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           tabType: activeTab,
           requestType,
           message: details.trim(),
-          attachmentName,
         }),
       });
       const json = await res.json();
@@ -110,7 +86,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
       setSelectedIssueTypes([]);
       setSelectedFeedbackType(null);
       setDetails("");
-      setAttachmentName(null);
       setDropdownOpen(false);
       onClose();
     } catch (err) {
@@ -286,30 +261,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               />
             </View>
           )}
-
-          {attachmentName && (
-            <View style={styles.attachmentChip}>
-              <Ionicons name="attach" size={14} color={colors.heroOrange} />
-              <Text style={styles.attachmentText}>{attachmentName}</Text>
-              <Pressable onPress={() => setAttachmentName(null)} hitSlop={6}>
-                <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-          )}
         </ScrollView>
 
-        {/* Bottom Footer: Attach | Send */}
+        {/* Bottom Footer: Send */}
         <View style={styles.footerBar}>
-          <Pressable
-            style={styles.attachBtn}
-            onPress={handleAttach}
-            accessibilityRole="button"
-            accessibilityLabel="Attach"
-          >
-            <Ionicons name="attach" size={18} color={colors.textPrimary} />
-            <Text style={styles.attachText}>Attach</Text>
-          </Pressable>
-
           <Pressable
             style={[styles.sendBtn, (!canSend || isSending) && styles.sendBtnDisabled]}
             onPress={handleSend}
@@ -438,22 +393,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlignVertical: "top",
   },
-  attachmentChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    marginTop: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accentMuted,
-  },
-  attachmentText: {
-    fontFamily: fonts.bodyMedium,
-    fontSize: 12,
-    color: colors.heroOrange,
-  },
   footerBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -463,22 +402,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  attachBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  attachText: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 15,
-    color: colors.textPrimary,
   },
   sendBtn: {
     flex: 1,

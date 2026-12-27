@@ -8,6 +8,8 @@ import {
 } from "@/services/authStorage";
 import { googleAuth } from "@/services/googleAuth";
 import { getBackendBaseUrl } from "@/services/apiConfig";
+import { authFetch, refreshSession, setSessionListener } from "@/services/session";
+import { clearUserNotes } from "@/services/noteStorage";
 import { getGuestCreditsRemaining } from "@/services/guestCredits";
 
 export interface AuthContextType extends AuthState {
@@ -28,6 +30,7 @@ export interface AuthContextType extends AuthState {
   updateProfileName: (firstName: string, lastName: string) => Promise<boolean>;
   fetchAccountStats: () => Promise<{ daysUsed: number; totalApiCalls: number }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -53,6 +56,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [webClientId]);
 
+  useEffect(() => {
+    setSessionListener((session) => {
+      setToken(session?.token ?? null);
+      setUser(session?.user ?? null);
+    });
+    return () => setSessionListener(null);
+  }, []);
+
   // Load existing session on mount and validate/refresh against backend
   useEffect(() => {
     (async () => {
@@ -61,43 +72,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setGuestCreditsRemaining(remaining);
         const session = await getAuthSession();
         if (session.token && session.user) {
-          const backendUrl = getBackendBaseUrl();
-          try {
-            const meRes = await fetch(`${backendUrl}/api/v1/auth/me`, {
-              headers: { Authorization: `Bearer ${session.token}` },
-            });
-            if (meRes.ok) {
-              setToken(session.token);
-              setUser(session.user);
-            } else if (meRes.status === 401 && session.refreshToken) {
-              const refRes = await fetch(`${backendUrl}/api/v1/auth/refresh`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ refreshToken: session.refreshToken }),
-              });
-              const refJson = await refRes.json().catch(() => null);
-              if (refRes.ok && refJson?.success && refJson.data?.token) {
-                await saveAuthSession(
-                  refJson.data.token,
-                  refJson.data.user || session.user,
-                  refJson.data.refreshToken
-                );
-                setToken(refJson.data.token);
-                setUser(refJson.data.user || session.user);
-              } else {
-                await clearAuthSession();
-              }
-            } else if (meRes.status === 401) {
+          // Show the saved session even when offline, so local notes stay available.
+          // If the server rejects it, the session listener signs the user out.
+          setToken(session.token);
+          setUser(session.user);
+          const meRes = await authFetch("/api/v1/auth/me").catch(() => null);
+          if (meRes?.status === 401) {
+            const refreshed = await refreshSession();
+            if (refreshed.status === "ended") {
               await clearAuthSession();
-            } else {
-              // Offline or 5xx — keep cached session so offline notes still work
-              setToken(session.token);
-              setUser(session.user);
+              setToken(null);
+              setUser(null);
             }
-          } catch {
-            // Network offline — keep cached session for offline-first SQLite access
-            setToken(session.token);
-            setUser(session.user);
           }
         }
       } catch (e) {
@@ -298,12 +284,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (firstName: string, lastName: string): Promise<boolean> => {
       if (!token) return false;
       try {
-        const backendUrl = getBackendBaseUrl();
-        const res = await fetch(`${backendUrl}/api/v1/auth/profile`, {
+        const res = await authFetch("/api/v1/auth/profile", {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ firstName, lastName }),
         });
@@ -335,10 +319,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { daysUsed: fallbackDays, totalApiCalls: 0 };
     }
     try {
-      const backendUrl = getBackendBaseUrl();
-      const res = await fetch(`${backendUrl}/api/v1/auth/stats`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await authFetch("/api/v1/auth/stats");
       const json = await res.json();
       if (res.ok && json.success && json.data) {
         return {
@@ -375,6 +356,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
   }, []);
 
+  const deleteAccount = useCallback(async (): Promise<boolean> => {
+    const userId = user?.id;
+    if (!userId) return false;
+    try {
+      const res = await authFetch("/api/v1/auth/account", { method: "DELETE" });
+      if (!res.ok) return false;
+    } catch {
+      return false;
+    }
+    await clearUserNotes(userId).catch((err) => console.warn("Local cleanup failed:", err));
+    await googleAuth.signOut();
+    await clearAuthSession();
+    setIsGuestMode(false);
+    setToken(null);
+    setUser(null);
+    return true;
+  }, [user]);
+
   const contextValue = useMemo<AuthContextType>(
     () => ({
       isAuthenticated,
@@ -394,6 +393,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfileName,
       fetchAccountStats,
       signOut,
+      deleteAccount,
     }),
     [
       isAuthenticated,
@@ -413,6 +413,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateProfileName,
       fetchAccountStats,
       signOut,
+      deleteAccount,
     ]
   );
 

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { checkDbReady } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
+import { checkSupabaseReady } from "../db/supabase.js";
 
 const router = Router();
 
@@ -16,11 +17,11 @@ router.get("/health", (_req: Request, res: Response) => {
 router.get("/ready", async (_req: Request, res: Response) => {
   try {
     await runMigrations();
-    const dbOk = await checkDbReady();
-    if (!dbOk) {
+    const [dbOk, supabaseOk] = await Promise.all([checkDbReady(), checkSupabaseReady()]);
+    if (!dbOk || !supabaseOk) {
       res.status(503).json({
         status: "not_ready",
-        checks: { database: "down" },
+        checks: { database: dbOk ? "ok" : "down", supabase: supabaseOk ? "ok" : "down" },
         timestamp: new Date().toISOString(),
       });
       return;
@@ -28,7 +29,7 @@ router.get("/ready", async (_req: Request, res: Response) => {
 
     res.status(200).json({
       status: "ready",
-      checks: { database: "ok" },
+      checks: { database: "ok", supabase: "ok" },
       timestamp: new Date().toISOString(),
     });
   } catch {

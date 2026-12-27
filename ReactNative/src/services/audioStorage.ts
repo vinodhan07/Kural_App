@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
+import { getAppSettings } from "./settingsStorage";
 
 const RECORDINGS_DIRECTORY_NAME = "recordings";
 
@@ -26,6 +27,11 @@ export async function persistAudioFile(temporaryUri: string): Promise<string | n
   }
   if (Platform.OS === "web") {
     return temporaryUri;
+  }
+
+  // "Never store" covers the recording as well as the text
+  if ((await getAppSettings()).localStoragePolicy === "never") {
+    return null;
   }
 
   try {

@@ -14,7 +14,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
@@ -24,7 +23,8 @@ import {
 import { CATEGORIES, NoteCategory } from "@/constants/categories";
 import { categorizeText } from "@/services/categorizer";
 import { VoiceNote } from "@/services/noteStorage";
-import { processVoiceWithAgent } from "@/services/transcriptionService";
+import { processVoiceWithRetry } from "@/services/transcriptionService";
+import { VOICE_RECORDING_OPTIONS } from "@/constants/recording";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface ManualNoteModalProps {
@@ -54,7 +54,7 @@ const NoteFormContent: React.FC<NoteFormContentProps> = ({
   const [saving, setSaving] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 120);
 
   const handleToggleDictation = async () => {
@@ -79,7 +79,8 @@ const NoteFormContent: React.FC<NoteFormContentProps> = ({
       await recorder.stop();
       const uri = recorder.uri;
       if (!uri) throw new Error("No recording captured");
-      const result = await processVoiceWithAgent(uri, "quick_clean", undefined);
+      const result = await processVoiceWithRetry(uri, "quick_clean", undefined);
+      if (!result) return;
       const next = text.trim() ? `${text.trim()} ${result.cleanedText}` : result.cleanedText;
       handleTextChange(next);
     } catch (err) {

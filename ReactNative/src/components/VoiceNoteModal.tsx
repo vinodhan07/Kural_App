@@ -13,17 +13,18 @@ import * as Haptics from "expo-haptics";
 import {
   useAudioRecorder,
   useAudioRecorderState,
-  RecordingPresets,
   requestRecordingPermissionsAsync,
 } from "expo-audio";
 
 import { VoiceNote, saveNote, SessionMode } from "@/services/noteStorage";
-import { processVoiceWithAgent } from "@/services/transcriptionService";
+import { processVoiceWithRetry } from "@/services/transcriptionService";
 import { persistAudioFile } from "@/services/audioStorage";
 import { setRecordingAudioModeAsync } from "@/services/audioMode";
 import { listWords, buildVocabularyPrompt } from "@/services/dictionaryStorage";
+import { consumeGuestCredit, getGuestCreditsRemaining } from "@/services/guestCredits";
 import { listSnippets } from "@/services/snippetStorage";
 import { useAuth } from "@/context/AuthContext";
+import { VOICE_RECORDING_OPTIONS } from "@/constants/recording";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface VoiceNoteModalProps {
@@ -46,14 +47,14 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
 }) => {
   "use no memo";
 
-  const { user } = useAuth();
+  const { user, isAuthenticated, exitGuestMode, refreshGuestCredits } = useAuth();
 
   const [selectedMode, setSelectedMode] = useState<SessionMode>("action");
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [hasPermission, setHasPermission] = useState(false);
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 100);
   const recordingStartedAt = useRef(0);
 
@@ -73,6 +74,11 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
   const timerDisplay = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 
   async function handleStartRecording() {
+    if (!isAuthenticated && (await getGuestCreditsRemaining()) <= 0) {
+      onClose();
+      exitGuestMode();
+      return;
+    }
     if (!hasPermission) {
       const { granted } = await requestRecordingPermissionsAsync();
       setHasPermission(granted);
@@ -134,7 +140,11 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
       const vocabularyPrompt = buildVocabularyPrompt(words);
 
       // Process with Whisper & Agent
-      const agentResult = await processVoiceWithAgent(uri, selectedMode, vocabularyPrompt);
+      const agentResult = await processVoiceWithRetry(uri, selectedMode, vocabularyPrompt);
+      if (!agentResult) {
+        setIsProcessing(false);
+        return;
+      }
 
       // Save local audio file
       const persistentAudioUri = await persistAudioFile(uri);
@@ -159,6 +169,11 @@ export const VoiceNoteModal: React.FC<VoiceNoteModalProps> = ({
         expansionsApplied: 0,
         userId: user?.id,
       });
+
+      if (!isAuthenticated) {
+        await consumeGuestCredit();
+        await refreshGuestCredits();
+      }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setIsProcessing(false);

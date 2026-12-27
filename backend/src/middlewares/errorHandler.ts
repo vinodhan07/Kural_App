@@ -1,4 +1,5 @@
 import { Response, NextFunction } from "express";
+import { MulterError } from "multer";
 import { ZodError } from "zod";
 import { RequestWithId } from "../observability/requestId.js";
 import { logJson } from "../observability/logger.js";
@@ -40,6 +41,21 @@ export function globalErrorHandler(
       error: {
         code: "VALIDATION_ERROR",
         message: "Invalid request payload format",
+        requestId: req.requestId,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof MulterError) {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    res.status(tooLarge ? 413 : 400).json({
+      success: false,
+      error: {
+        code: tooLarge ? "AUDIO_TOO_LARGE" : "INVALID_UPLOAD",
+        message: tooLarge
+          ? "This recording is too long. Please keep recordings under 25 MB."
+          : "The audio upload was not valid.",
         requestId: req.requestId,
       },
     });

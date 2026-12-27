@@ -5,6 +5,7 @@ import { optionalAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { getSupabaseClient, shouldUseSupabaseCore } from "../db/supabase.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { logJson } from "../observability/logger.js";
 
 const router = Router();
@@ -16,7 +17,7 @@ const FeedbackSchema = z.object({
   attachmentName: z.string().trim().max(255).optional().nullable(),
 });
 
-router.post("/", optionalAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.post("/", optionalAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const parsed = FeedbackSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -78,6 +79,6 @@ router.post("/", optionalAuth, async (req: AuthenticatedRequest, res: Response):
     success: true,
     data: { id, createdAt: now },
   });
-});
+}));
 
 export default router;

@@ -37,8 +37,8 @@ A minimal, high-aesthetic, responsive landing page reverse-engineered from the E
 
 3. **Metrics Bar (`.metrics`)**:
    - **145 WPM** — *3.6× faster than typing on your phone*.
-   - **< 0.8s** — *Sub-second transcription via Whisper*.
-   - **100%** — *Offline-first. Notes stay on your device*.
+   - **3 free notes** — *Try dictation in Guest Mode*.
+   - **100%** — *Of saved notes stay readable offline*.
 
 4. **The Thought → Note Pipeline (`#modes`)**:
    - **01 Quick Clean**: Strips filler words while keeping original voice intact (`+ Less noise`, `+ Same voice`).
@@ -56,7 +56,7 @@ A minimal, high-aesthetic, responsive landing page reverse-engineered from the E
 6. **Interactive FAQ Accordion (`#faq`)**:
    - **01 Is My Voice free?** (Includes Guest Mode 3 free notes details).
    - **02 Why download an APK instead of using the Play Store?** (Direct early preview access without store delays or ads).
-   - **03 Is my voice data private?** (Local on-device SQLite storage explanation).
+   - **03 Is my voice data private?** (Cloud transcription through our server and Groq; notes stored on the phone and optionally synced).
 
 7. **Final CTA & Minimalist Footer (`.final-cta`, `.footer`)**:
    - *"Start dictating at the speed of thought."*

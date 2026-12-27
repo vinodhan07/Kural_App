@@ -17,12 +17,11 @@ import * as Haptics from "expo-haptics";
 import {
   useAudioRecorder,
   useAudioRecorderState,
-  RecordingPresets,
   requestRecordingPermissionsAsync,
 } from "expo-audio";
 
 import {
-  processVoiceWithAgent,
+  processVoiceWithRetry,
   transformNoteMode,
   SessionMode,
 } from "@/services/transcriptionService";
@@ -43,6 +42,7 @@ import { DEFAULT_CATEGORY, NoteCategory, CATEGORIES } from "@/constants/categori
 import { listWords, buildVocabularyPrompt } from "@/services/dictionaryStorage";
 import { listSnippets, expandText } from "@/services/snippetStorage";
 import { computeInsights, Insights } from "@/services/insightsStorage";
+import { VOICE_RECORDING_OPTIONS } from "@/constants/recording";
 import { colors, fonts, radii, spacing } from "@/theme";
 import { FloatingDictationCapsule } from "@/components/FloatingDictationCapsule";
 import { HeroMetricsCard } from "@/components/HeroMetricsCard";
@@ -81,7 +81,7 @@ export default function HomeScreen() {
   const { isAuthenticated, isGuestMode, user, exitGuestMode, refreshGuestCredits } = useAuth();
   const activeUserId = user?.id ?? (isGuestMode ? "guest" : undefined);
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 100);
   const recordingStartedAt = useRef(0);
 
@@ -142,8 +142,8 @@ export default function HomeScreen() {
     if (!isAuthenticated) {
       const remaining = await getGuestCreditsRemaining();
       if (remaining <= 0) {
+        Alert.alert("Free notes used", "Sign in to keep dictating with KURAL.");
         exitGuestMode();
-        setAccountModalVisible(true);
         return;
       }
     }
@@ -201,7 +201,8 @@ export default function HomeScreen() {
     try {
       const [words, snippets] = await Promise.all([listWords(), listSnippets()]);
       const vocabularyPrompt = buildVocabularyPrompt(words);
-      const agentResult = await processVoiceWithAgent(uri, sessionMode, vocabularyPrompt);
+      const agentResult = await processVoiceWithRetry(uri, sessionMode, vocabularyPrompt);
+      if (!agentResult) return;
       const { text, count: expansionsApplied } = expandText(agentResult.cleanedText, snippets);
 
       if (text) {
@@ -428,7 +429,7 @@ export default function HomeScreen() {
               (insights?.totalWords ?? 0) / 40 - (insights?.totalSpeakingMs ?? 0) / 60000
             )
           )}
-          activeWeeksCount={insights?.activeWeeksCount ?? 1}
+          activeWeeksCount={insights?.activeWeeksCount ?? 0}
           currentStreak={insights?.currentStreak ?? 0}
           wpm={insights?.wpm ?? null}
         />
@@ -584,9 +585,6 @@ export default function HomeScreen() {
         onStartRecording={startRecording}
         onStopRecording={stopRecording}
         onCancelRecording={cancelRecording}
-        onCreditExhausted={() => {
-          setAccountModalVisible(true);
-        }}
         onOpenManualNote={() => {
           setNoteToEdit(null);
           setManualModalVisible(true);

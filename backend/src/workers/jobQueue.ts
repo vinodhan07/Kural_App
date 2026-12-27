@@ -3,6 +3,7 @@ import { getDb } from "../db/client.js";
 import { runMigrations } from "../db/migrate.js";
 import { SessionMode, VoiceAgentOutput } from "../schemas/voiceAgent.js";
 import { gatewayRunVoiceAgent } from "../llm/gateway.js";
+import { logJson } from "../observability/logger.js";
 
 export type JobStatus = "queued" | "processing" | "completed" | "failed";
 
@@ -62,7 +63,13 @@ export async function enqueueTransformJob(params: {
 
   // Schedule asynchronous background execution
   setImmediate(() => {
-    void processJobWithRetry(jobId, params.userId, params.mode, params.text, params.requestId);
+    processJobWithRetry(jobId, params.userId, params.mode, params.text, params.requestId).catch(
+      (err) =>
+        logJson("error", "job_processing_failed", {
+          jobId,
+          message: err instanceof Error ? err.message : String(err),
+        })
+    );
   });
 
   return { id: jobId, status: "queued" };

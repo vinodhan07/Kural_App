@@ -9,7 +9,7 @@
     "start": "node dist/index.js",
     "lint": "tsc --noEmit",
     "type-check": "tsc --noEmit",
-    "test": "tsx --test tests/layers.test.ts",
+    "test": "tsx --test tests/layers.test.ts tests/adversarial.test.ts tests/launch.test.ts",
     "evals": "tsx ../evals/voice_agent_evals.ts"
   },
   "keywords": [
@@ -31,7 +31,7 @@
     "google-auth-library": "^11.3.1",
     "groq-sdk": "^0.9.1",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^2.5.0",
     "nodemailer": "^10.2.1",
     "zod": "^4.6.7"
   },

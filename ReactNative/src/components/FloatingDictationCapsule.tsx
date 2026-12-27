@@ -22,7 +22,6 @@ import Animated, {
 
 import { colors, fonts, radii, spacing } from "@/theme";
 import { SessionMode } from "@/services/transcriptionService";
-import { useAuth } from "@/context/AuthContext";
 
 interface FloatingDictationCapsuleProps {
   isRecording: boolean;
@@ -35,7 +34,6 @@ interface FloatingDictationCapsuleProps {
   onStopRecording: () => void;
   onCancelRecording: () => void;
   onOpenManualNote: () => void;
-  onCreditExhausted?: () => void;
 }
 
 const WaveformBar: React.FC<{ delay: number; heightMultiplier: number }> = ({
@@ -79,11 +77,9 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
   onStopRecording,
   onCancelRecording,
   onOpenManualNote,
-  onCreditExhausted,
 }) => {
   "use no memo";
 
-  const { isAuthenticated } = useAuth();
   const pulseAnim = useSharedValue(1);
   const idleBreathAnim = useSharedValue(1);
   const pressScale = useSharedValue(1);
@@ -213,15 +209,7 @@ export const FloatingDictationCapsule: React.FC<FloatingDictationCapsuleProps> =
           <Animated.View style={capsulePressStyle}>
             <TouchableOpacity
               style={[styles.capsule, styles.capsuleIdle]}
-              onPress={() => {
-                if (!isAuthenticated) {
-                  if (onCreditExhausted) {
-                    onCreditExhausted();
-                  }
-                  return;
-                }
-                onStartRecording();
-              }}
+              onPress={onStartRecording}
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
               activeOpacity={0.9}

@@ -13,10 +13,13 @@ import {
   getUserProfile,
   updateUserDisplayName,
   getUserAccountStats,
+  deleteUserAccount,
+  discardEmailOtp,
 } from "../services/authService.js";
 import { sendOtpEmail } from "../services/emailService.js";
 import { requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { rateLimitByIp } from "../limits/rateLimiter.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { logJson } from "../observability/logger.js";
 import { RequestWithId } from "../observability/requestId.js";
 
@@ -24,6 +27,9 @@ export const authRouter = Router();
 
 // Strict IP rate limit on auth endpoints (L04 / L09)
 const authLimiter = rateLimitByIp("auth", env.AUTH_RATE_LIMIT_PER_MIN, 60);
+// Refresh tokens are 384-bit secrets, so guessing is not a concern. Keep this loose:
+// mobile carriers put many users behind one IP and every active app refreshes.
+const refreshLimiter = rateLimitByIp("auth_refresh", env.AUTH_RATE_LIMIT_PER_MIN * 10, 60);
 
 /**
  * POST /api/v1/auth/google
@@ -100,7 +106,13 @@ authRouter.post("/otp/send", authLimiter, async (req: Request, res: Response): P
     }
 
     const code = await generateEmailOtp(email);
-    await sendOtpEmail({ to: email, code });
+    try {
+      await sendOtpEmail({ to: email, code });
+    } catch (sendError) {
+      // The user never received this code: drop it so they can retry immediately
+      await discardEmailOtp(email);
+      throw sendError;
+    }
 
     res.json({
       success: true,
@@ -123,7 +135,10 @@ authRouter.post("/otp/send", authLimiter, async (req: Request, res: Response): P
       success: false,
       error: {
         code: isCooldown ? "RATE_LIMITED" : "OTP_SEND_FAILED",
-        message: isCooldown && error instanceof Error ? error.message : "Failed to generate verification code",
+        message:
+          isCooldown && error instanceof Error
+            ? error.message
+            : "We could not send your verification code. Please try again.",
       },
     });
   }
@@ -176,7 +191,7 @@ authRouter.post("/otp/verify", authLimiter, async (req: Request, res: Response):
  * POST /api/v1/auth/refresh
  * Rotates a valid refresh token for a new access + refresh token pair
  */
-authRouter.post("/refresh", authLimiter, async (req: Request, res: Response): Promise<void> => {
+authRouter.post("/refresh", refreshLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken || typeof refreshToken !== "string") {
@@ -209,31 +224,31 @@ authRouter.post("/refresh", authLimiter, async (req: Request, res: Response): Pr
  * POST /api/v1/auth/logout
  * Revokes the provided refresh token
  */
-authRouter.post("/logout", async (req: Request, res: Response): Promise<void> => {
+authRouter.post("/logout", asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const { refreshToken } = req.body ?? {};
   if (typeof refreshToken === "string" && refreshToken.length > 0) {
     await revokeRefreshToken(refreshToken);
   }
   res.json({ success: true, data: { loggedOut: true } });
-});
+}));
 
 /**
  * GET /api/v1/auth/me
  * Retrieves current user profile from Bearer JWT
  */
-authRouter.get("/me", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+authRouter.get("/me", requireAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const profile = await getUserProfile(req.user!.id);
   res.json({
     success: true,
     data: profile ?? req.user,
   });
-});
+}));
 
 /**
  * PATCH /api/v1/auth/profile
  * Updates the authenticated user's first and last name in the database
  */
-authRouter.patch("/profile", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+authRouter.patch("/profile", requireAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const firstName = typeof req.body?.firstName === "string" ? req.body.firstName.trim() : "";
   const lastName = typeof req.body?.lastName === "string" ? req.body.lastName.trim() : "";
 
@@ -269,17 +284,27 @@ authRouter.patch("/profile", requireAuth, async (req: AuthenticatedRequest, res:
       user: updatedUser,
     },
   });
-});
+}));
 
 /**
  * GET /api/v1/auth/stats
  * Returns account age in days (based on email account creation) and backend usage metrics
  */
-authRouter.get("/stats", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+authRouter.get("/stats", requireAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const stats = await getUserAccountStats(req.user!.id);
 
   res.json({
     success: true,
     data: stats,
   });
-});
+}));
+
+/**
+ * DELETE /api/v1/auth/account
+ * Permanently deletes the signed-in user's account and all server-side data
+ */
+authRouter.delete("/account", requireAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  await deleteUserAccount(req.user!.id, req.user!.email);
+  logJson("info", "account_deleted", { requestId: req.requestId, source: "app" });
+  res.json({ success: true, data: { deleted: true } });
+}));
