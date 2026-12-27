@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
 import { TransformRequestSchema } from "../schemas/voiceAgent.js";
 import { enqueueTransformJob, getJobForUser } from "../workers/jobQueue.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { quotaGuardMiddleware } from "../limits/rateLimiter.js";
 
 const router = Router();
@@ -10,7 +11,7 @@ router.post(
   "/transform",
   requireAuth,
   quotaGuardMiddleware,
-  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     const parsed = TransformRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -43,10 +44,10 @@ router.post(
         status: job.status,
       },
     });
-  }
+  })
 );
 
-router.get("/:id", requireAuth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.get("/:id", requireAuth, asyncHandler(async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const jobId = String(req.params.id);
   const job = await getJobForUser(jobId, req.user!.id);
   if (!job) {
@@ -64,6 +65,6 @@ router.get("/:id", requireAuth, async (req: AuthenticatedRequest, res: Response)
     success: true,
     data: job,
   });
-});
+}));
 
 export default router;

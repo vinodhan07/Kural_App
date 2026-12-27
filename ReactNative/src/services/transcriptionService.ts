@@ -2,6 +2,9 @@ import { Platform } from "react-native";
 import { uploadAsync, FileSystemUploadType } from "expo-file-system/legacy";
 import { NoteCategory } from "@/constants/categories";
 import { getAuthSession } from "@/services/authStorage";
+import { authFetch, getAccessToken, refreshSession } from "@/services/session";
+import { getGuestId } from "@/services/guestCredits";
+import { confirm } from "@/utils/confirm";
 import { getAppSettings } from "@/services/settingsStorage";
 import { getBackendBaseUrl as getBackendUrl } from "@/services/apiConfig";
 
@@ -33,18 +36,20 @@ export async function processVoiceWithAgent(
   const backendBaseUrl = getBackendUrl();
   const endpoint = `${backendBaseUrl}/api/v1/agent/process`;
 
-  let uploadStatus: number;
-  let responseText: string;
+  let uploadStatus = 0;
+  let responseText = "";
 
   const [session, settings] = await Promise.all([
     getAuthSession().catch(() => ({ token: null, user: null })),
     getAppSettings(),
   ]);
-  const authHeaders: Record<string, string> = session.token
-    ? { Authorization: `Bearer ${session.token}` }
-    : { "x-guest-trial": "1" };
+  const isSignedIn = Boolean(session.token);
+  const token = isSignedIn ? await getAccessToken() : null;
+  if (isSignedIn && !token) {
+    throw new TranscriptionError("Your session has expired. Please sign in again.", "UNAUTHORIZED");
+  }
 
-  try {
+  const upload = async (authHeaders: Record<string, string>): Promise<void> => {
     if (Platform.OS === "web") {
       const audioBlob = await (await fetch(fileUri)).blob();
       const formData = new FormData();
@@ -76,11 +81,24 @@ export async function processVoiceWithAgent(
       uploadStatus = uploadResult.status;
       responseText = uploadResult.body;
     }
+  };
+
+  try {
+    await upload(
+      token
+        ? { Authorization: `Bearer ${token}` }
+        : { "x-guest-trial": "1", "x-guest-id": await getGuestId() }
+    );
+    if (uploadStatus === 401 && token) {
+      const refreshed = await refreshSession();
+      if (refreshed.status === "ok") {
+        await upload({ Authorization: `Bearer ${refreshed.token}` });
+      }
+    }
   } catch (networkError: unknown) {
-    const reason =
-      networkError instanceof Error ? networkError.message : String(networkError);
+    console.warn("Voice upload failed:", networkError);
     throw new TranscriptionError(
-      `Cannot connect to voice backend (${backendBaseUrl}): ${reason}`,
+      "Could not reach KURAL. Check your internet connection and try again.",
       "NETWORK_FAILED"
     );
   }
@@ -137,18 +155,42 @@ export async function processVoiceWithAgent(
 }
 
 /**
+ * Transcribes a recording and, if that fails, lets the user try again so the
+ * recording is not lost. Returns null when the user chooses to discard it.
+ */
+export async function processVoiceWithRetry(
+  fileUri: string,
+  mode: SessionMode = "quick_clean",
+  vocabularyPrompt?: string
+): Promise<VoiceAgentResult | null> {
+  for (;;) {
+    try {
+      return await processVoiceWithAgent(fileUri, mode, vocabularyPrompt);
+    } catch (err) {
+      if (err instanceof TranscriptionError && err.code === "UNAUTHORIZED") throw err;
+      const retry = await confirm({
+        title: "Transcription failed",
+        message: `${
+          err instanceof Error ? err.message : "Something went wrong."
+        }\n\nYour recording is still here.`,
+        confirmLabel: "Try again",
+        cancelLabel: "Discard",
+      });
+      if (!retry) return null;
+    }
+  }
+}
+
+/**
  * Transform existing note text into a different session mode (Flow 2: Post-Transformation)
  */
 export async function transformNoteMode(
   text: string,
   mode: SessionMode
 ): Promise<VoiceAgentResult> {
-  const backendBaseUrl = getBackendUrl();
-  const endpoint = `${backendBaseUrl}/api/v1/agent/transform`;
-
   try {
     const settings = await getAppSettings();
-    const res = await fetch(endpoint, {
+    const res = await authFetch("/api/v1/agent/transform", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, mode, language: settings.language }),
@@ -163,7 +205,7 @@ export async function transformNoteMode(
       }
       if (res.status === 401) {
         throw new TranscriptionError(
-          "Your session has expired. Please sign in again.",
+          "Please sign in to change a note's mode.",
           "UNAUTHORIZED"
         );
       }

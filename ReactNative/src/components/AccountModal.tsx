@@ -15,6 +15,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { getBackendBaseUrl } from "@/services/apiConfig";
+import { confirm } from "@/utils/confirm";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 interface AccountModalProps {
@@ -37,7 +38,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   totalWords,
   wpm,
 }) => {
-  const { user, signOut, updateProfileName, fetchAccountStats } = useAuth();
+  const { user, signOut, deleteAccount, exitGuestMode, updateProfileName, fetchAccountStats } = useAuth();
+  const [isDeleting, setIsDeleting] = useState(false);
   const [daysUsed, setDaysUsed] = useState(1);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -78,6 +80,34 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     onClose();
   }
 
+  function handleSignIn() {
+    onClose();
+    exitGuestMode();
+  }
+
+  async function handleDeleteAccount() {
+    const confirmed = await confirm({
+      title: "Delete account?",
+      message:
+        "This permanently deletes your account, synced notes, and the notes and recordings on this phone. It cannot be undone.",
+      confirmLabel: "Delete account",
+      cancelLabel: "Cancel",
+      destructive: true,
+    });
+    if (!confirmed) return;
+    setIsDeleting(true);
+    const deleted = await deleteAccount();
+    setIsDeleting(false);
+    if (deleted) {
+      onClose();
+    } else {
+      Alert.alert(
+        "Could not delete account",
+        "Nothing was removed from this phone. Check your connection and try again."
+      );
+    }
+  }
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.container}>
@@ -101,13 +131,16 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <Pressable
             style={({ pressed }) => [styles.profileCard, pressed && { opacity: 0.9 }]}
             onPress={openEditProfile}
+            disabled={!user}
             accessibilityRole="button"
             accessibilityLabel="Edit profile name"
           >
-            <View style={styles.editBadge}>
-              <Ionicons name="pencil" size={13} color={colors.heroOrange} />
-              <Text style={styles.editBadgeText}>Edit</Text>
-            </View>
+            {user && (
+              <View style={styles.editBadge}>
+                <Ionicons name="pencil" size={13} color={colors.heroOrange} />
+                <Text style={styles.editBadgeText}>Edit</Text>
+              </View>
+            )}
 
             {user?.avatarUrl ? (
               <Image source={{ uri: user.avatarUrl }} style={styles.avatarImg} />
@@ -117,7 +150,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </View>
             )}
 
-            <Text style={styles.displayName}>{user?.displayName || "Voice Member"}</Text>
+            <Text style={styles.displayName}>{user ? user.displayName || "Voice Member" : "Guest"}</Text>
             <Text style={styles.email}>{user?.email || ""}</Text>
 
             <View style={styles.statsRow}>
@@ -169,16 +202,46 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </Pressable>
           </View>
 
-          {/* Sign Out Card */}
-          <Pressable
-            style={({ pressed }) => [styles.signOutCard, pressed && { opacity: 0.75 }]}
-            onPress={handleSignOut}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-          >
-            <Text style={styles.signOutText}>Sign out</Text>
-            <Ionicons name="log-out-outline" size={18} color={colors.danger} />
-          </Pressable>
+          {user ? (
+            <>
+              <Pressable
+                style={({ pressed }) => [styles.signOutCard, pressed && { opacity: 0.75 }]}
+                onPress={handleSignOut}
+                accessibilityRole="button"
+                accessibilityLabel="Sign out"
+              >
+                <Text style={styles.signOutText}>Sign out</Text>
+                <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.signOutCard,
+                  styles.accountActionSpacing,
+                  (pressed || isDeleting) && { opacity: 0.75 },
+                ]}
+                onPress={handleDeleteAccount}
+                disabled={isDeleting}
+                accessibilityRole="button"
+                accessibilityLabel="Delete account"
+              >
+                <Text style={styles.signOutText}>
+                  {isDeleting ? "Deleting account..." : "Delete account"}
+                </Text>
+                <Ionicons name="trash-outline" size={18} color={colors.danger} />
+              </Pressable>
+            </>
+          ) : (
+            <Pressable
+              style={({ pressed }) => [styles.signOutCard, pressed && { opacity: 0.75 }]}
+              onPress={handleSignIn}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+            >
+              <Text style={styles.linkText}>Sign in to sync and keep dictating</Text>
+              <Ionicons name="log-in-outline" size={18} color={colors.heroOrange} />
+            </Pressable>
+          )}
         </ScrollView>
 
         {/* Edit First & Last Name Popup */}
@@ -383,6 +446,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: 16,
     paddingHorizontal: spacing.md,
+  },
+  accountActionSpacing: {
+    marginTop: spacing.md,
   },
   signOutText: {
     fontFamily: fonts.bodySemiBold,

@@ -46,7 +46,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { user } = useAuth();
   const [settings, setSettings] = useState<AppSettings>({
     language: "auto",
-    improveModel: true,
     localStoragePolicy: "keep",
     cloudSyncEnabled: true,
     floatingBubbleEnabled: true,
@@ -70,11 +69,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const updated = await saveAppSettings({ language });
     setSettings(updated);
     setShowLanguagePicker(false);
-  }
-
-  async function handleToggleImproveModel(value: boolean) {
-    const updated = await saveAppSettings({ improveModel: value });
-    setSettings(updated);
   }
 
   async function handleToggleCloudSync(value: boolean) {
@@ -126,7 +120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   async function handleSelectStoragePolicy(policy: LocalStoragePolicy) {
     if (policy === "never" && user?.id) {
       await clearUserNotes(user.id);
-      Alert.alert("Never Store Enabled", "Stored local notes have been cleared from this device.");
+      Alert.alert("Never Store Enabled", "Notes and recordings have been cleared from this device. Notes already synced stay in your account.");
     } else if (policy === "24h" && user?.id) {
       await purgeExpiredNotes(user.id);
     }
@@ -200,23 +194,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* DATA & PRIVACY */}
           <Text style={[styles.sectionLabel, { marginTop: spacing.lg }]}>DATA & PRIVACY</Text>
-
-          <View style={styles.cardGroup}>
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextCol}>
-                <Text style={styles.rowTitle}>Improve the model for everyone</Text>
-                <Text style={styles.rowDesc}>
-                  Allow anonymized transcript quality signals to improve Tamil and English accuracy.
-                </Text>
-              </View>
-              <Switch
-                value={settings.improveModel}
-                onValueChange={handleToggleImproveModel}
-                trackColor={{ false: colors.border, true: colors.heroOrange }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          </View>
 
           <View style={styles.cardGroup}>
             <View style={styles.switchRow}>

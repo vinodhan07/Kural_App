@@ -11,6 +11,9 @@ process.env.JWT_SECRET = "test-jwt-secret-key-at-least-16-chars";
 process.env.DATABASE_URL = "file:./data/test-layers.db";
 process.env.RATE_LIMIT_PER_MIN = "50";
 process.env.DAILY_FREE_QUOTA = "20";
+// Only payload validation is exercised, so nothing is ever sent to this address
+process.env.SUPABASE_URL = "http://127.0.0.1:9";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-only";
 
 import type { Express } from "express";
 import type { inspectForPromptInjection as InspectFn } from "../src/security/injectionGuard.js";

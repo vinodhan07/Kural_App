@@ -4,7 +4,7 @@ services:
     runtime: docker
     rootDir: backend
     plan: starter
-    healthCheckPath: /api/ready
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

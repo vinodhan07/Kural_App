@@ -6,7 +6,6 @@ export type LocalStoragePolicy = "keep" | "24h" | "never";
 
 export interface AppSettings {
   language: PreferredLanguage;
-  improveModel: boolean;
   localStoragePolicy: LocalStoragePolicy;
   cloudSyncEnabled: boolean;
   floatingBubbleEnabled: boolean;
@@ -16,7 +15,6 @@ const SETTINGS_KEY = "kural_app_settings";
 
 const DEFAULT_SETTINGS: AppSettings = {
   language: "auto",
-  improveModel: true,
   localStoragePolicy: "keep",
   cloudSyncEnabled: true,
   floatingBubbleEnabled: true,
@@ -38,8 +36,8 @@ export const STORAGE_POLICY_OPTIONS: {
   subtitle: string;
 }[] = [
   { id: "keep", label: "Keep stored", subtitle: "Keep all notes saved locally on device" },
-  { id: "24h", label: "Delete after 24 hours", subtitle: "Automatically delete notes older than 24 hours" },
-  { id: "never", label: "Never store", subtitle: "Do not persist notes locally (session only)" },
+  { id: "24h", label: "Delete after 24 hours", subtitle: "Delete notes and recordings from this device after 24 hours" },
+  { id: "never", label: "Never store", subtitle: "Do not keep notes or recordings on this device" },
 ];
 
 export async function getAppSettings(): Promise<AppSettings> {

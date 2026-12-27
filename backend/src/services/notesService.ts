@@ -66,6 +66,7 @@ type SupabaseNoteRow = {
   key_points: string[] | null;
   created_at: number;
   updated_at: number;
+  server_updated_at: number;
   deleted_at: number | null;
 };
 
@@ -110,7 +111,7 @@ export async function listNotesSince(
     .limit(clampedLimit);
 
   if (typeof since === "number" && since > 0) {
-    query = query.gte("updated_at", since);
+    query = query.gte("server_updated_at", since);
   } else {
     query = query.is("deleted_at", null);
   }
@@ -130,6 +131,50 @@ export async function listNotesSince(
     } else {
       notes.push(mapRow(row));
     }
+  }
+
+  return { notes, deletedIds, serverTime };
+}
+
+const SYNC_PAGE_SIZE = 500;
+// Re-send a few seconds of changes on every sync, so clock differences between the API
+// and the database or a write still committing cannot hide one. Applying twice is harmless.
+const SYNC_OVERLAP_MS = 10_000;
+
+/** Every change since the given time, however many there are (all live notes on first sync). */
+async function listAllChanges(userId: string, since?: number): Promise<NotesSyncResult> {
+  const supabase = getSupabaseClient();
+  const serverTime = Date.now() - SYNC_OVERLAP_MS;
+  const notes: CloudNoteDto[] = [];
+  const deletedIds: string[] = [];
+  let last: SupabaseNoteRow | null = null;
+
+  for (;;) {
+    let query = supabase
+      .from("notes")
+      .select("*")
+      .eq("user_id", userId)
+      .order("server_updated_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(SYNC_PAGE_SIZE);
+    query =
+      typeof since === "number" && since > 0
+        ? query.gte("server_updated_at", since)
+        : query.is("deleted_at", null);
+    if (last) {
+      const at = Number(last.server_updated_at);
+      query = query.or(`server_updated_at.gt.${at},and(server_updated_at.eq.${at},id.gt.${last.id})`);
+    }
+
+    const { data, error } = await query;
+    if (error) throw new Error(`Supabase sync listing failed: ${error.message}`);
+    const rows = (data || []) as SupabaseNoteRow[];
+    for (const row of rows) {
+      if (row.deleted_at !== null && row.deleted_at !== undefined) deletedIds.push(row.id);
+      else notes.push(mapRow(row));
+    }
+    if (rows.length < SYNC_PAGE_SIZE) break;
+    last = rows[rows.length - 1];
   }
 
   return { notes, deletedIds, serverTime };
@@ -281,5 +326,5 @@ export async function syncNotesBatch(
     }
   }
 
-  return listNotesSince(userId, req.lastSyncAt, 300);
+  return listAllChanges(userId, req.lastSyncAt);
 }

@@ -16,14 +16,13 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import {
-  RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from "expo-audio";
 import { useAuth } from "@/context/AuthContext";
-import { processVoiceWithAgent } from "@/services/transcriptionService";
+import { processVoiceWithRetry } from "@/services/transcriptionService";
 import { saveNote } from "@/services/noteStorage";
 import { syncNotes } from "@/services/notesSync";
 import { consumeGuestCredit, getGuestCreditsRemaining } from "@/services/guestCredits";
@@ -32,6 +31,7 @@ import {
   PreferredLanguage,
   saveAppSettings,
 } from "@/services/settingsStorage";
+import { VOICE_RECORDING_OPTIONS } from "@/constants/recording";
 import { colors, fonts, radii, spacing } from "@/theme";
 
 const BUBBLE_SIZE = 56;
@@ -56,7 +56,7 @@ export const FloatingTranscriberBubble: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 120);
   const startedAtRef = useRef(0);
 
@@ -196,7 +196,8 @@ export const FloatingTranscriberBubble: React.FC = () => {
         throw new Error("No recording captured");
       }
 
-      const result = await processVoiceWithAgent(uri, "quick_clean", undefined);
+      const result = await processVoiceWithRetry(uri, "quick_clean", undefined);
+      if (!result) return;
       setTranscript(result.cleanedText);
       if (!isAuthenticated) {
         await consumeGuestCredit();
@@ -223,16 +224,16 @@ export const FloatingTranscriberBubble: React.FC = () => {
   };
 
   const handleSaveNote = async () => {
-    if (!transcript || !user?.id || saved) return;
+    if (!transcript || saved) return;
     await saveNote({
       text: transcript,
       durationMs: Math.max(1000, Date.now() - startedAtRef.current),
       category: "General",
       mode: "quick_clean",
-      userId: user.id,
+      userId: user?.id,
     });
     setSaved(true);
-    syncNotes(user.id);
+    if (user?.id) syncNotes(user.id);
   };
 
   return (

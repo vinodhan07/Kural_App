@@ -1,4 +1,14 @@
 import { Router, Request, Response } from "express";
+import { env } from "../config/env.js";
+import { rateLimitByIp } from "../limits/rateLimiter.js";
+import { logJson } from "../observability/logger.js";
+import {
+  deleteUserAccount,
+  discardEmailOtp,
+  generateEmailOtp,
+  verifyEmailOtp,
+} from "../services/authService.js";
+import { sendOtpEmail } from "../services/emailService.js";
 
 const legalRouter = Router();
 
@@ -77,14 +87,14 @@ legalRouter.get("/privacy", (_req: Request, res: Response) => {
       </ul>
       <h2>2. How We Process & Store Your Data</h2>
       <ul>
-        <li><strong>AI Processing:</strong> Audio and transcript text are processed via Groq speech-to-text and language models to generate clean notes and action items.</li>
+        <li><strong>AI Processing:</strong> Transcription does not happen on your device. Audio and transcript text are sent to our server and processed by Groq speech-to-text and language models to generate clean notes and action items. Our server deletes the audio file once processing finishes.</li>
         <li><strong>Cloud Sync:</strong> When <em>Cloud notes sync</em> is enabled in Settings, your notes are stored in Supabase (PostgreSQL) scoped strictly to your account.</li>
-        <li><strong>Local Storage Controls:</strong> You can set <em>Local data storage</em> to <strong>Keep stored</strong>, <strong>Delete after 24 hours</strong>, or <strong>Never store</strong> at any time in Settings.</li>
+        <li><strong>Local Storage Controls:</strong> You can set <em>Local data storage</em> to <strong>Keep stored</strong>, <strong>Delete after 24 hours</strong>, or <strong>Never store</strong> at any time in Settings. This controls the copy on your device; notes already synced stay in your account until you delete them or your account.</li>
       </ul>
-      <h2>3. Data Sharing & Model Improvement</h2>
-      <p>We do not sell your personal data. You may toggle <em>Improve the model for everyone</em> off at any time inside Settings.</p>
+      <h2>3. Data Sharing</h2>
+      <p>We do not sell your personal data and do not use your recordings or notes to train AI models. We share data only with the providers needed to run KURAL, such as Groq and Supabase.</p>
       <h2>4. Account & Data Deletion</h2>
-      <p>You can delete individual notes in the app or request complete account and cloud data deletion by emailing <a href="mailto:vinovb21@gmail.com">vinovb21@gmail.com</a>.</p>
+      <p>You can delete individual notes in the app. To delete your account and all cloud data, open <strong>Account → Delete account</strong> in the app, or use our <a href="/delete-account">account deletion page</a>. You can also email <a href="mailto:vinovb21@gmail.com">vinovb21@gmail.com</a>.</p>
       `
     )
   );
@@ -106,6 +116,98 @@ legalRouter.get("/terms", (_req: Request, res: Response) => {
       `
     )
   );
+});
+
+const deletionLimiter = rateLimitByIp("account_deletion", env.AUTH_RATE_LIMIT_PER_MIN, 60);
+
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string
+  );
+}
+
+function sendDeletionPage(res: Response, status: number, bodyHtml: string): void {
+  res.status(status);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(renderLegalPage("Delete your KURAL account", bodyHtml));
+}
+
+const DELETION_INTRO = `
+  <p>This permanently deletes your KURAL account and everything stored on our servers: your profile, synced notes, usage records and signed-in feedback. It cannot be undone.</p>
+  <p>Notes and recordings saved on your phone are removed when you delete the account inside the app or uninstall it.</p>`;
+
+function emailForm(message = ""): string {
+  return `${DELETION_INTRO}${message}
+  <form method="post" action="/delete-account">
+    <p><label for="email">Account email</label><br />
+    <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" /></p>
+    <button type="submit">Email me a code</button>
+  </form>`;
+}
+
+function codeForm(email: string, message = ""): string {
+  return `${DELETION_INTRO}
+  <p>Enter the 6-digit code we sent to <strong>${escapeHtml(email)}</strong>.</p>${message}
+  <form method="post" action="/delete-account/confirm">
+    <input type="hidden" name="email" value="${escapeHtml(email)}" />
+    <p><label for="code">Code</label><br />
+    <input id="code" name="code" inputmode="numeric" required maxlength="6" autocomplete="one-time-code" /></p>
+    <button type="submit">Permanently delete my account</button>
+  </form>`;
+}
+
+const errorLine = (text: string) => `<p role="alert"><strong>${escapeHtml(text)}</strong></p>`;
+
+/** Public deletion page required by Google Play: works without the app installed. */
+legalRouter.get("/delete-account", (_req: Request, res: Response) => {
+  sendDeletionPage(res, 200, emailForm());
+});
+
+legalRouter.post("/delete-account", deletionLimiter, async (req: Request, res: Response) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  if (!email.includes("@") || email.length > 254) {
+    sendDeletionPage(res, 400, emailForm(errorLine("Enter a valid email address.")));
+    return;
+  }
+  let code: string;
+  try {
+    code = await generateEmailOtp(email);
+  } catch (err) {
+    const message = err instanceof Error && err.message.includes("wait") ? err.message : "Please try again later.";
+    sendDeletionPage(res, 429, emailForm(errorLine(message)));
+    return;
+  }
+  try {
+    await sendOtpEmail({ to: email, code });
+    sendDeletionPage(res, 200, codeForm(email));
+  } catch {
+    await discardEmailOtp(email).catch(() => undefined);
+    sendDeletionPage(res, 502, emailForm(errorLine("We could not send the code. Please try again.")));
+  }
+});
+
+legalRouter.post("/delete-account/confirm", deletionLimiter, async (req: Request, res: Response) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+  const code = typeof req.body?.code === "string" ? req.body.code : "";
+  let user;
+  try {
+    user = await verifyEmailOtp(email, code);
+  } catch (err) {
+    sendDeletionPage(res, 400, codeForm(email, errorLine(err instanceof Error ? err.message : "Invalid code")));
+    return;
+  }
+  try {
+    await deleteUserAccount(user.id, user.email);
+    logJson("info", "account_deleted", { source: "web" });
+    sendDeletionPage(res, 200, "<p>Your account and its data have been deleted.</p>");
+  } catch (err) {
+    logJson("error", "account_deletion_failed", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+    sendDeletionPage(res, 500, emailForm(errorLine("Deletion did not finish. Please request a new code and try again.")));
+  }
 });
 
 export default legalRouter;

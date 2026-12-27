@@ -10,19 +10,22 @@ import {
   VocabularyPromptSchema,
 } from "../schemas/voiceAgent.js";
 import { optionalAuth, requireAuth, AuthenticatedRequest } from "../auth/middleware.js";
-import { rateLimitByIp, quotaGuardMiddleware } from "../limits/rateLimiter.js";
+import { callerKey, guestKey, rateLimit, rateLimitByIp, quotaGuardMiddleware } from "../limits/rateLimiter.js";
 import {
   buildCacheKey,
   getCachedVoiceOutput,
   setCachedVoiceOutput,
 } from "../cache/responseCache.js";
-import { gatewayRunVoiceAgent, gatewayTranscribeAudio } from "../llm/gateway.js";
+import { DEGRADED_MODEL, gatewayRunVoiceAgent, gatewayTranscribeAudio } from "../llm/gateway.js";
 import { VOICE_AGENT_PROMPT_VERSION } from "../llm/prompts/voiceAgent.v1.js";
 import { traceLlmCall } from "../observability/tracer.js";
 
 const router = Router();
-const aiRateLimiter = rateLimitByIp("ai", env.RATE_LIMIT_PER_MIN, 60);
-const guestTrialLimiter = rateLimitByIp("guest_trial", 5, 86400);
+// Signed-in users and guests are limited individually: mobile carriers share one IP
+// between many people. The wider per-IP guest cap still stops install-ID farming.
+const aiRateLimiter = rateLimit("ai", env.RATE_LIMIT_PER_MIN, 60, callerKey);
+const guestTrialLimiter = rateLimit("guest_trial", env.GUEST_DAILY_LIMIT, 86400, guestKey);
+const guestIpLimiter = rateLimitByIp("guest_trial_ip", env.GUEST_IP_DAILY_LIMIT, 86400);
 
 function allowAuthOrGuestTrial(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
   if (req.user?.id) {
@@ -30,7 +33,10 @@ function allowAuthOrGuestTrial(req: AuthenticatedRequest, res: Response, next: N
     return;
   }
   if (req.headers["x-guest-trial"] === "1") {
-    guestTrialLimiter(req, res, next);
+    void guestIpLimiter(req, res, (err) => {
+      if (err) return next(err);
+      void guestTrialLimiter(req, res, next);
+    });
     return;
   }
   res.status(401).json({
@@ -99,7 +105,11 @@ const upload = multer({
       cb(null, true);
       return;
     }
-    cb(new Error("Unsupported file type. Only audio recordings (.m4a, .mp3, .wav, .webm, .ogg, .aac) are allowed."));
+    cb(Object.assign(new Error("Unsupported file type. Only audio recordings (.m4a, .mp3, .wav, .webm, .ogg, .aac) are allowed."), {
+      statusCode: 415,
+      code: "UNSUPPORTED_AUDIO_TYPE",
+      expose: true,
+    }));
   },
 });
 
@@ -112,8 +122,8 @@ const upload = multer({
  */
 router.post(
   "/process",
-  aiRateLimiter,
   optionalAuth,
+  aiRateLimiter,
   allowAuthOrGuestTrial,
   quotaGuardMiddleware,
   upload.single("audio"),
@@ -147,7 +157,7 @@ router.post(
         return;
       }
 
-      const userId = req.user?.id || `anon:${req.ip || "local"}`;
+      const userId = callerKey(req);
       const language =
         typeof req.body.language === "string" && req.body.language.length <= 10
           ? req.body.language.trim()
@@ -197,13 +207,16 @@ router.post(
         requestId: req.requestId,
       });
 
-      await setCachedVoiceOutput({
-        cacheKey,
-        userId,
-        model: result.model,
-        promptVersion: result.promptVersion,
-        output: result.output,
-      });
+      // A degraded result is only the raw transcript; caching it would block a real retry
+      if (result.model !== DEGRADED_MODEL) {
+        await setCachedVoiceOutput({
+          cacheKey,
+          userId,
+          model: result.model,
+          promptVersion: result.promptVersion,
+          output: result.output,
+        });
+      }
 
       res.status(200).json({
         success: true,
@@ -224,8 +237,8 @@ router.post(
  */
 router.post(
   "/transform",
-  aiRateLimiter,
   requireAuth,
+  aiRateLimiter,
   quotaGuardMiddleware,
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -242,7 +255,7 @@ router.post(
       }
 
       const { text, mode, language } = parsed.data;
-      const userId = req.user?.id || `anon:${req.ip || "local"}`;
+      const userId = callerKey(req);
       const cacheKey = buildCacheKey({
         userId,
         mode,
@@ -282,13 +295,16 @@ router.post(
         requestId: req.requestId,
       });
 
-      await setCachedVoiceOutput({
-        cacheKey,
-        userId,
-        model: result.model,
-        promptVersion: result.promptVersion,
-        output: result.output,
-      });
+      // A degraded result is only the raw transcript; caching it would block a real retry
+      if (result.model !== DEGRADED_MODEL) {
+        await setCachedVoiceOutput({
+          cacheKey,
+          userId,
+          model: result.model,
+          promptVersion: result.promptVersion,
+          output: result.output,
+        });
+      }
 
       res.status(200).json({
         success: true,

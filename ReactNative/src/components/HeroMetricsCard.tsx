@@ -34,30 +34,35 @@ export const HeroMetricsCard: React.FC<HeroMetricsCardProps> = ({
   const slideWidth = windowWidth;
   const cardWidth = windowWidth - 40;
 
-  const drSeussBooks = Math.max(1, Math.round(totalWords / 1500));
-  const currentWpm = wpm ?? 145;
-  const speedRatio = (currentWpm / 40).toFixed(1);
+  const drSeussBooks = Math.floor(totalWords / 1500);
+  const speedRatio = wpm ? (wpm / 40).toFixed(1) : null;
 
   const slides = [
     {
       value: `${totalWords.toLocaleString()} words`,
       label: "spoken so far",
-      subtext: `You've written ${drSeussBooks} Dr. Seuss book${drSeussBooks > 1 ? "s" : ""}!`,
+      subtext:
+        drSeussBooks > 0
+          ? `About ${drSeussBooks} Dr. Seuss book${drSeussBooks > 1 ? "s" : ""} long!`
+          : "Dictate a note to start counting",
     },
     {
       value: `${timeSavedMinutes} mins saved`,
       label: "productive time saved",
-      subtext: `Speaking is ${speedRatio}x faster than typing on your phone!`,
+      subtext: speedRatio
+        ? `You speak ${speedRatio}x the speed of typing at 40 WPM`
+        : "Compared with typing at 40 WPM",
     },
     {
-      value: `${Math.max(1, activeWeeksCount)} weeks`,
+      value: `${activeWeeksCount} week${activeWeeksCount === 1 ? "" : "s"}`,
       label: "consistent dictation",
-      subtext: `Active ${currentStreak}-day streak — habit forming!`,
+      subtext:
+        currentStreak > 0 ? `${currentStreak}-day streak` : "Dictate today to start a streak",
     },
     {
-      value: `${currentWpm} WPM`,
+      value: wpm ? `${wpm} WPM` : "— WPM",
       label: "speaking velocity",
-      subtext: "Top 2% of KURAL speakers — speaking at the speed of thought!",
+      subtext: wpm ? "Average across your recordings" : "Record a note to measure your speed",
     },
   ];
 

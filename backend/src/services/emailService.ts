@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
-import { env } from "../config/env";
+import { env } from "../config/env.js";
+import { logJson } from "../observability/logger.js";
 
 interface SendOtpOptions {
   to: string;
@@ -150,22 +151,19 @@ export async function sendOtpEmail({ to, code }: SendOtpOptions): Promise<boolea
       console.log(`📧 [Email Service] Successfully sent verification email to ${to} (Message ID: ${info.messageId})`);
       return true;
     } catch (err) {
-      console.error(`❌ [Email Service] Failed to send email to ${to}:`, err);
-      // Fall through to dev console log so development can continue
+      logJson("error", "otp_email_failed", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+      if (env.NODE_ENV === "production") {
+        throw new Error("Verification email could not be sent");
+      }
     }
-  } else {
-    console.warn(`
-⚠️  ======================================================
-📧 [Email Service] No SMTP credentials configured in .env!
-    To send real emails to ${to}, add to your root .env:
-    SMTP_USER=your_email@gmail.com
-    SMTP_PASS=your_16_character_app_password
-    SMTP_FROM="My Voice AI" <your_email@gmail.com>
-======================================================
-    `);
+  } else if (env.NODE_ENV === "production") {
+    logJson("error", "otp_email_unconfigured", { message: "SMTP_USER and SMTP_PASS are not set" });
+    throw new Error("Email delivery is not configured");
   }
 
-  // Developer terminal preview: always log in console during development
+  // Development only: a login code must never reach production logs
   console.log(`🔑 [Dev Email Preview] Recipient: ${to} | Verification Code: ${code}`);
   return true;
 }

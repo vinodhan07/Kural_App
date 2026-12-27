@@ -351,7 +351,12 @@ export async function verifyGoogleAccessToken(accessToken: string): Promise<Auth
     email_verified?: string | boolean;
   };
 
-  if (env.GOOGLE_CLIENT_ID) {
+  if (!env.GOOGLE_CLIENT_ID) {
+    // Without an audience check, a token issued to any other app would be accepted
+    if (env.NODE_ENV === "production") {
+      throw new Error("GOOGLE_CLIENT_ID is required in production");
+    }
+  } else {
     const clientMatch = tokenInfo.aud === env.GOOGLE_CLIENT_ID || tokenInfo.azp === env.GOOGLE_CLIENT_ID;
     if (!clientMatch) {
       throw new Error("Google access token client mismatch");
@@ -404,7 +409,7 @@ export async function generateEmailOtp(email: string): Promise<string> {
       }
     }
 
-    const code = crypto.randomInt(100000, 999999).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const codeHash = sha256(code);
     const expiresAt = now + 10 * 60 * 1000;
 
@@ -438,7 +443,7 @@ export async function generateEmailOtp(email: string): Promise<string> {
     }
   }
 
-  const code = crypto.randomInt(100000, 999999).toString();
+  const code = crypto.randomInt(100000, 1000000).toString();
   const codeHash = sha256(code);
   const expiresAt = now + 10 * 60 * 1000;
 
@@ -456,79 +461,102 @@ export async function generateEmailOtp(email: string): Promise<string> {
   return code;
 }
 
-export async function verifyEmailOtp(email: string, code: string): Promise<AuthenticatedUser> {
+const MAX_OTP_ATTEMPTS = 5;
+
+/** Removes an outstanding code, e.g. when its email could not be delivered. */
+export async function discardEmailOtp(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
+  if (shouldUseSupabaseCore()) {
+    await getSupabaseClient().from("otp_codes").delete().eq("email", normalizedEmail);
+    return;
+  }
+  await getDb().execute({ sql: `DELETE FROM otp_codes WHERE email = ?`, args: [normalizedEmail] });
+}
+
+/**
+ * Atomically spends one attempt and returns the code hash to compare against.
+ * The attempt is recorded before the comparison, so parallel guesses cannot
+ * share the same attempt number and exceed the limit.
+ */
+async function claimOtpAttempt(email: string): Promise<string> {
   const now = Date.now();
 
   if (shouldUseSupabaseCore()) {
     const sb = getSupabaseClient();
-    const { data: record } = await sb
+    const { data: record, error } = await sb
       .from("otp_codes")
       .select("code_hash, expires_at, attempts")
-      .eq("email", normalizedEmail)
+      .eq("email", email)
       .maybeSingle();
-
+    if (error) throw new Error("Could not verify the code. Please try again.");
     if (!record) throw new Error("Invalid verification code");
     if (now > Number(record.expires_at)) {
-      await sb.from("otp_codes").delete().eq("email", normalizedEmail);
       throw new Error("Verification code has expired. Please request a new one");
     }
-
-    const nextAttempts = Number(record.attempts) + 1;
-    if (nextAttempts > 5) {
-      await sb.from("otp_codes").delete().eq("email", normalizedEmail);
+    const attempts = Number(record.attempts);
+    if (attempts >= MAX_OTP_ATTEMPTS) {
       throw new Error("Too many failed attempts. Please request a new code.");
     }
-
-    if (String(record.code_hash) !== sha256(code.trim())) {
-      await sb.from("otp_codes").update({ attempts: nextAttempts }).eq("email", normalizedEmail);
-      throw new Error("Invalid verification code");
+    // Compare-and-set: only one concurrent request can move attempts from n to n + 1
+    const { data: claimed, error: claimError } = await sb
+      .from("otp_codes")
+      .update({ attempts: attempts + 1 })
+      .eq("email", email)
+      .eq("code_hash", record.code_hash)
+      .eq("attempts", attempts)
+      .select("code_hash");
+    if (claimError || !claimed || claimed.length === 0) {
+      throw new Error("Could not verify the code. Please try again.");
     }
-
-    await sb.from("otp_codes").delete().eq("email", normalizedEmail);
-    const name = normalizedEmail.split("@")[0] || "Voice User";
-    return upsertUser({
-      id: `usr_otp_${sha256(normalizedEmail).slice(0, 12)}`,
-      email: normalizedEmail,
-      displayName: name.charAt(0).toUpperCase() + name.slice(1),
-      avatarUrl: null,
-      provider: "otp",
-    });
+    return String(record.code_hash);
   }
 
   await runMigrations();
   const db = getDb();
-
-  const res = await db.execute({
-    sql: `SELECT code_hash, expires_at, attempts FROM otp_codes WHERE email = ?`,
-    args: [normalizedEmail],
+  const claimed = await db.execute({
+    sql: `UPDATE otp_codes SET attempts = attempts + 1
+          WHERE email = ? AND attempts < ? AND expires_at >= ?
+          RETURNING code_hash`,
+    args: [email, MAX_OTP_ATTEMPTS, now],
   });
+  if (claimed.rows.length > 0) return String(claimed.rows[0].code_hash);
 
-  if (res.rows.length === 0) {
-    throw new Error("Invalid verification code");
-  }
-
-  const record = res.rows[0];
-  if (now > Number(record.expires_at)) {
-    await db.execute({ sql: `DELETE FROM otp_codes WHERE email = ?`, args: [normalizedEmail] });
+  const existing = await db.execute({
+    sql: `SELECT expires_at FROM otp_codes WHERE email = ?`,
+    args: [email],
+  });
+  if (existing.rows.length === 0) throw new Error("Invalid verification code");
+  if (now > Number(existing.rows[0].expires_at)) {
     throw new Error("Verification code has expired. Please request a new one");
   }
+  throw new Error("Too many failed attempts. Please request a new code.");
+}
 
-  const nextAttempts = Number(record.attempts) + 1;
-  if (nextAttempts > 5) {
-    await db.execute({ sql: `DELETE FROM otp_codes WHERE email = ?`, args: [normalizedEmail] });
-    throw new Error("Too many failed attempts. Please request a new code.");
+/** Deletes the code and reports whether this caller was the one to use it. */
+async function consumeOtp(email: string, codeHash: string): Promise<boolean> {
+  if (shouldUseSupabaseCore()) {
+    const { data, error } = await getSupabaseClient()
+      .from("otp_codes")
+      .delete()
+      .eq("email", email)
+      .eq("code_hash", codeHash)
+      .select("email");
+    return !error && Boolean(data && data.length > 0);
   }
+  const res = await getDb().execute({
+    sql: `DELETE FROM otp_codes WHERE email = ? AND code_hash = ? RETURNING email`,
+    args: [email, codeHash],
+  });
+  return res.rows.length > 0;
+}
 
-  if (String(record.code_hash) !== sha256(code.trim())) {
-    await db.execute({
-      sql: `UPDATE otp_codes SET attempts = ? WHERE email = ?`,
-      args: [nextAttempts, normalizedEmail],
-    });
+export async function verifyEmailOtp(email: string, code: string): Promise<AuthenticatedUser> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const codeHash = await claimOtpAttempt(normalizedEmail);
+
+  if (codeHash !== sha256(code.trim()) || !(await consumeOtp(normalizedEmail, codeHash))) {
     throw new Error("Invalid verification code");
   }
-
-  await db.execute({ sql: `DELETE FROM otp_codes WHERE email = ?`, args: [normalizedEmail] });
 
   const name = normalizedEmail.split("@")[0] || "Voice User";
   return upsertUser({
@@ -538,6 +566,45 @@ export async function verifyEmailOtp(email: string, code: string): Promise<Authe
     avatarUrl: null,
     provider: "otp",
   });
+}
+
+/**
+ * Permanently removes an account and every server-side record tied to it.
+ * The users row goes last so a partial failure can simply be retried.
+ */
+export async function deleteUserAccount(userId: string, email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (shouldUseSupabaseCore()) {
+    const sb = getSupabaseClient();
+    const steps: Array<[string, string, string]> = [
+      ["notes", "user_id", userId],
+      ["usage_events", "user_id", userId],
+      ["feedback_submissions", "user_id", userId],
+      ["refresh_tokens", "user_id", userId],
+      ["otp_codes", "email", normalizedEmail],
+      ["users", "id", userId],
+    ];
+    for (const [table, column, value] of steps) {
+      const { error } = await sb.from(table).delete().eq(column, value);
+      if (error) throw new Error(`Account deletion failed on ${table}: ${error.message}`);
+    }
+  }
+
+  // The response cache and jobs always live in the local database
+  await runMigrations();
+  await getDb().batch(
+    [
+      { sql: `DELETE FROM response_cache WHERE user_id = ?`, args: [userId] },
+      { sql: `DELETE FROM jobs WHERE user_id = ?`, args: [userId] },
+      { sql: `DELETE FROM usage_events WHERE user_id = ?`, args: [userId] },
+      { sql: `DELETE FROM feedback_submissions WHERE user_id = ?`, args: [userId] },
+      { sql: `DELETE FROM refresh_tokens WHERE user_id = ?`, args: [userId] },
+      { sql: `DELETE FROM otp_codes WHERE email = ?`, args: [normalizedEmail] },
+      { sql: `DELETE FROM users WHERE id = ?`, args: [userId] },
+    ],
+    "write"
+  );
 }
 
 export async function getUserProfile(userId: string): Promise<AuthenticatedUser | null> {

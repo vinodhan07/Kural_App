@@ -68,7 +68,13 @@ app.use(
       if (allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(
+          Object.assign(new Error("Not allowed by CORS"), {
+            statusCode: 403,
+            code: "CORS_FORBIDDEN",
+            expose: true,
+          })
+        );
       }
     },
     credentials: true,

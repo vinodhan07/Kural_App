@@ -226,21 +226,27 @@ export async function saveNote(
   };
 }
 
-export async function purgeExpiredNotes(userId: string): Promise<number> {
+/** Deletes matching notes from this device together with their recordings. */
+async function deleteLocalNotes(where: string, ...params: (string | number)[]): Promise<number> {
   const db = await getDb();
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-  const result = await db.runAsync(
-    `DELETE FROM notes WHERE user_id = ? AND created_at < ?`,
-    userId,
-    cutoff
+  const rows = await db.getAllAsync<{ audio_uri: string }>(
+    `SELECT audio_uri FROM notes WHERE ${where} AND audio_uri IS NOT NULL`,
+    ...params
   );
+  for (const row of rows) {
+    await deleteAudioFile(row.audio_uri);
+  }
+  const result = await db.runAsync(`DELETE FROM notes WHERE ${where}`, ...params);
   return result.changes;
 }
 
+export async function purgeExpiredNotes(userId: string): Promise<number> {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  return deleteLocalNotes("user_id = ? AND created_at < ?", userId, cutoff);
+}
+
 export async function clearUserNotes(userId: string): Promise<number> {
-  const db = await getDb();
-  const result = await db.runAsync(`DELETE FROM notes WHERE user_id = ?`, userId);
-  return result.changes;
+  return deleteLocalNotes("user_id = ?", userId);
 }
 
 export type ListNotesFilter = {

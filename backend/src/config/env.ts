@@ -37,7 +37,15 @@ const EnvSchema = z.object({
     .transform((v) => parseInt(v, 10)),
   AUTH_RATE_LIMIT_PER_MIN: z
     .string()
-    .default("10")
+    .default("30")
+    .transform((v) => parseInt(v, 10)),
+  GUEST_DAILY_LIMIT: z
+    .string()
+    .default("5")
+    .transform((v) => parseInt(v, 10)),
+  GUEST_IP_DAILY_LIMIT: z
+    .string()
+    .default("100")
     .transform((v) => parseInt(v, 10)),
   DAILY_FREE_QUOTA: z
     .string()
